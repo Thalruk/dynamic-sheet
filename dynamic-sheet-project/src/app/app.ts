@@ -4,12 +4,13 @@ import { Character } from './core/models/character.model';
 import { MatTabGroup, MatTab } from '@angular/material/tabs';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatSelect, MatOption } from '@angular/material/select';
+import { CharacterModal } from './features/character-modal';
 
 export type ThemeMode = 'system' | 'dark' | 'light';
 
 @Component({
   selector: 'app-root',
-  imports: [MatTabGroup, MatTab, MatFormField, MatLabel, MatSelect, MatOption],
+  imports: [MatTabGroup, MatTab, MatFormField, MatLabel, MatSelect, MatOption, CharacterModal],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -68,4 +69,33 @@ export class App {
   }
 
   public onImportClick(): void {}
+
+  public readonly modalCharacter = signal<Character | null | undefined>(undefined);
+
+  public openCreateModal(): void {
+    this.modalCharacter.set(null);
+  }
+
+  public openEditModal(event: Event, character: Character): void {
+    event.stopPropagation();
+    this.modalCharacter.set(character);
+  }
+
+  public closeCharacterModal(): void {
+    this.modalCharacter.set(undefined);
+  }
+
+  public onCharacterSaved(character: Character): void {
+    const isEditing = Boolean(this.modalCharacter());
+
+    if (isEditing) {
+      // Zakładając metodę updateCharacter(character) w CharacterService
+      this.characterService.updateCharacter(character);
+    } else {
+      this.characterService.addCharacter(character);
+      this.onSelectCharacter(character.id);
+    }
+
+    this.closeCharacterModal();
+  }
 }

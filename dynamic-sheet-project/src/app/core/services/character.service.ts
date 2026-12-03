@@ -28,4 +28,12 @@ export class CharacterService {
       this.activeCharacterId.set(null);
     }
   }
+
+  public updateCharacter(updatedCharacter: Character): void {
+    this.characters.update((currentCharacters) =>
+      currentCharacters.map((character) =>
+        character.id === updatedCharacter.id ? updatedCharacter : character,
+      ),
+    );
+  }
 }

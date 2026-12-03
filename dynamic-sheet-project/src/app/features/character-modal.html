@@ -1,0 +1,122 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+  (click)="onCancel()"
+>
+  <div
+    class="w-full max-w-lg rounded-lg border p-5 bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] shadow-xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold">
+        {{ character() ? 'Edit Character' : 'Create Character' }}
+      </h2>
+      <button
+        type="button"
+        class="px-2 py-1 rounded cursor-pointer hover:opacity-80"
+        (click)="onCancel()"
+      >
+        X
+      </button>
+    </div>
+
+    <form class="flex flex-col gap-4" (submit)="onSubmit($event)">
+      <div class="flex flex-col gap-1">
+        <label for="char-name" class="text-sm font-medium">Name</label>
+        <input
+          id="char-name"
+          type="text"
+          class="px-3 py-2 rounded border bg-transparent"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="char-level" class="text-sm font-medium">Level</label>
+          <input
+            id="char-level"
+            type="number"
+            min="1"
+            class="px-3 py-2 rounded border bg-transparent"
+            [value]="level()"
+            (input)="level.set(+$any($event.target).value)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="char-hd" class="text-sm font-medium">Hit Dice (d)</label>
+          <input
+            id="char-hd"
+            type="number"
+            min="4"
+            step="2"
+            class="px-3 py-2 rounded border bg-transparent"
+            [value]="hitDice()"
+            (input)="hitDice.set(+$any($event.target).value)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="char-hp" class="text-sm font-medium">Max HP</label>
+          <input
+            id="char-hp"
+            type="number"
+            min="1"
+            class="px-3 py-2 rounded border bg-transparent"
+            [value]="maxHp()"
+            (input)="maxHp.set(+$any($event.target).value)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="char-ac" class="text-sm font-medium">Armor Class</label>
+          <input
+            id="char-ac"
+            type="number"
+            min="1"
+            class="px-3 py-2 rounded border bg-transparent"
+            [value]="armorClass()"
+            (input)="armorClass.set(+$any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      <div>
+        <div class="text-sm font-medium mb-2">Ability Scores</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          @for (field of statFields; track field.key) {
+            <div class="flex flex-col gap-1">
+              <label [for]="'stat-' + field.key" class="text-xs uppercase opacity-80">
+                {{ field.label }}
+              </label>
+              <input
+                [id]="'stat-' + field.key"
+                type="number"
+                class="px-3 py-1.5 rounded border bg-transparent"
+                [value]="stats()[field.key]"
+                (input)="updateStat(field.key, $any($event.target).value)"
+              />
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-2">
+        <button
+          type="button"
+          class="px-4 py-2 rounded border cursor-pointer hover:opacity-80"
+          (click)="onCancel()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="px-4 py-2 rounded border font-medium cursor-pointer hover:opacity-90"
+        >
+          {{ character() ? 'Save' : 'Create' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -5,7 +5,7 @@
         <button
           type="button"
           class="flex-1 w-full flex items-center justify-center gap-1.5 text-lg font-medium cursor-pointer hover:opacity-80 border-b border-dashed"
-          (click)="createDefaultCharacter()"
+          (click)="openCreateModal()"
         >
           <span class="text-2xl leading-none">+</span>
           <span>New</span>
@@ -25,12 +25,18 @@
         >
           <button
             type="button"
-            class="absolute top-2 right-2 cursor-pointer"
+            class="absolute top-2 right-2 w-6 h-6 flex items-center justify-center cursor-pointer border rounded border text-xs leading-none"
             (click)="onDeleteCharacter($event, character.id)"
           >
             X
           </button>
-
+          <button
+            type="button"
+            class="absolute bottom-2 right-2 text-xs px-2 py-0.5 rounded border cursor-pointer"
+            (click)="openEditModal($event, character)"
+          >
+            Edit
+          </button>
           <div>{{ character.name }}</div>
         </div>
       }
@@ -58,3 +64,10 @@
     </div>
   </mat-tab>
 </mat-tab-group>
+@if (modalCharacter() !== undefined) {
+  <app-character-modal
+    [character]="modalCharacter()"
+    (closed)="closeCharacterModal()"
+    (saved)="onCharacterSaved($event)"
+  />
+}
