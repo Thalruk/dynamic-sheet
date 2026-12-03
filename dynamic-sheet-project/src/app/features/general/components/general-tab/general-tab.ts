@@ -39,8 +39,9 @@ interface AbilityRow {
 interface WeaponAttackPreview {
   weapon: WeaponDefinition;
   usedAbility: AbilityKey.Strength | AbilityKey.Dexterity;
+  abilityModifier: number;
   isFinesseChoice: boolean;
-  attackBonusFormatted: string;
+  attackRollExpression: string;
   damageExpression: string;
 }
 
@@ -102,6 +103,11 @@ export class GeneralTab {
   private readonly weaponById = new Map<string, WeaponDefinition>(
     BUILTIN_WEAPONS.map((weapon) => [weapon.id, weapon]),
   );
+  protected readonly activeWeaponSets = computed<WeaponSetPreview[]>(() =>
+    this.weaponSetPreviews().filter((setPreview) => setPreview.weapons.length > 0),
+  );
+
+  protected readonly hasAnyWeapon = computed<boolean>(() => this.activeWeaponSets().length > 0);
 
   protected readonly abilities = computed<AbilityRow[]>(() => {
     const current = this.character();
@@ -217,8 +223,9 @@ export class GeneralTab {
       return {
         weapon,
         usedAbility: resolved.ability,
+        abilityModifier: resolved.modifier,
         isFinesseChoice: resolved.isFinesseChoice,
-        attackBonusFormatted: formatSigned(resolved.modifier),
+        attackRollExpression: `1d20 ${formatSigned(resolved.modifier)}`,
         damageExpression: formatDamageExpression(weapon.damageDice, resolved.modifier),
       };
     });

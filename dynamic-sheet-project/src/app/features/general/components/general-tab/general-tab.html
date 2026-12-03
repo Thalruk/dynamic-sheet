@@ -101,54 +101,89 @@
             <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">
               Attacks &amp; Damage
             </h3>
-            <span class="text-xs opacity-60">Set 1 &amp; Set 2</span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            @for (setPreview of weaponSetPreviews(); track setPreview.setNumber) {
-              <div class="rounded border p-3 flex flex-col gap-2">
-                <div class="text-xs font-semibold uppercase tracking-wide opacity-75">
-                  Set {{ setPreview.setNumber }}
-                </div>
+          @if (hasAnyWeapon()) {
+            <div class="flex flex-col gap-4">
+              @for (setPreview of activeWeaponSets(); track setPreview.setNumber) {
+                <div class="flex flex-col gap-1.5">
+                  <div class="text-[11px] font-semibold uppercase tracking-wider opacity-60">
+                    Set {{ setPreview.setNumber }}
+                  </div>
 
-                @if (setPreview.weapons.length === 0) {
-                  <div class="text-xs opacity-60 py-2">No weapons assigned</div>
-                } @else {
                   <div class="flex flex-col gap-2">
                     @for (item of setPreview.weapons; track item.weapon.id + '-' + $index) {
                       <div
-                        class="rounded border p-2 flex items-center justify-between gap-2 text-xs"
+                        class="relative group rounded border px-3 py-2 flex flex-col gap-1 cursor-help hover:bg-white/5"
                       >
-                        <div>
-                          <div class="font-medium text-sm">{{ item.weapon.name }}</div>
-                          <div class="opacity-75">
-                            {{ item.usedAbility }}
-                            @if (item.isFinesseChoice) {
-                              <span>(Finesse)</span>
-                            }
-                            · {{ item.weapon.damageType }}
+                        <div class="font-medium text-sm truncate">{{ item.weapon.name }}</div>
+
+                        <div class="flex items-center justify-between gap-3 text-xs">
+                          <div class="flex items-baseline gap-1.5 font-mono">
+                            <span class="font-sans text-[11px] uppercase tracking-wider opacity-65"
+                              >Attack</span
+                            >
+                            <span class="opacity-90">{{ item.attackRollExpression }}</span>
+                          </div>
+
+                          <div class="flex items-baseline gap-1.5 font-mono">
+                            <span class="font-sans text-[11px] uppercase tracking-wider opacity-65"
+                              >Damage</span
+                            >
+                            <span class="font-semibold">{{ item.damageExpression }}</span>
                           </div>
                         </div>
 
-                        <div class="text-right font-mono">
-                          <div>
-                            <span class="opacity-70">Hit:</span>
-                            <span class="font-semibold ml-1">{{ item.attackBonusFormatted }}</span>
+                        <div
+                          class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-64 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
+                        >
+                          <div class="font-semibold mb-1.5">
+                            {{ item.weapon.name }}
+                            <span class="font-normal opacity-70"
+                              >· {{ item.weapon.damageType }}</span
+                            >
                           </div>
-                          <div>
-                            <span class="opacity-70">Dmg:</span>
-                            <span class="font-semibold ml-1">{{ item.damageExpression }}</span>
+
+                          <div class="flex flex-col gap-1">
+                            <div class="flex items-center justify-between">
+                              <span class="opacity-75">
+                                Attack ({{ item.usedAbility
+                                }}{{ item.isFinesseChoice ? ', Finesse' : '' }})
+                              </span>
+                              <span class="font-mono font-semibold">{{
+                                item.attackRollExpression
+                              }}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                              <span class="opacity-75">Damage</span>
+                              <span class="font-mono font-semibold">{{
+                                item.damageExpression
+                              }}</span>
+                            </div>
+                          </div>
+
+                          <div
+                            class="mt-2 pt-2 border-t flex items-center justify-between opacity-80"
+                          >
+                            <span>Ability mod</span>
+                            <span class="font-mono">{{
+                              formatModifier(item.abilityModifier)
+                            }}</span>
                           </div>
                         </div>
                       </div>
                     }
                   </div>
-                }
-              </div>
-            }
-          </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="rounded border border-dashed p-5 text-center text-sm opacity-75">
+              No weapons assigned.
+            </div>
+          }
         </section>
-
         <section class="rounded-lg border p-4">
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
             Saving Throws
