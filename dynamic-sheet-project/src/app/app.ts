@@ -66,4 +66,6 @@ export class App {
     this.characterService.selectCharacter(characterId);
     this.selectedTabIndex.set(1);
   }
+
+  public onImportClick(): void {}
 }
