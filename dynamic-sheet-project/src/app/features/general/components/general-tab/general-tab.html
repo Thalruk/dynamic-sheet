@@ -1,0 +1,95 @@
+@if (character(); as char) {
+  <div class="mx-auto w-full max-w-6xl p-4 sm:p-6 flex flex-col gap-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+      <div>
+        <h2 class="text-2xl font-semibold leading-tight">{{ char.name }}</h2>
+        <div class="text-sm opacity-75 mt-0.5">
+          Level {{ char.level }} · Hit Dice d{{ char.hitDice }}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3 text-sm">
+        <div class="px-3.5 py-1.5 rounded border">
+          <span class="opacity-75">HP:</span>
+          <span class="font-semibold ml-1">
+            {{ char.hitPoints.current }} / {{ char.hitPoints.maximum }}
+          </span>
+          @if (char.hitPoints.temporary > 0) {
+            <span class="opacity-75 ml-1">(+{{ char.hitPoints.temporary }} temp)</span>
+          }
+        </div>
+        <div class="px-3.5 py-1.5 rounded border">
+          <span class="opacity-75">AC:</span>
+          <span class="font-semibold ml-1">{{ char.armorClass }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-7 flex flex-col gap-6">
+        <section class="rounded-lg border p-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
+            Ability Scores
+          </h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            @for (ability of abilities(); track ability.key) {
+              <div class="rounded border p-3 flex flex-col items-center text-center gap-1">
+                <span class="text-xs uppercase tracking-wide opacity-75">{{ ability.label }}</span>
+                <span class="text-xl font-semibold">
+                  {{ formatModifier(ability.modifier) }}
+                </span>
+                <span class="text-xs opacity-80">Score {{ ability.score }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="rounded-lg border p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">
+              Attacks &amp; Damage
+            </h3>
+            <span class="text-xs opacity-60">Placeholder</span>
+          </div>
+
+          <div class="rounded border border-dashed p-5 text-center text-sm opacity-75">
+            No attacks configured yet. Weapons, attack bonuses, and damage rolls will appear here.
+          </div>
+        </section>
+
+        <section class="rounded-lg border p-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
+            Saving Throws
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y sm:divide-y-0">
+            @for (ability of abilities(); track ability.key) {
+              <div
+                class="py-2 flex items-center justify-between text-sm border-b last:border-b-0 sm:border-b"
+              >
+                <span>{{ ability.label }}</span>
+                <span class="font-mono font-medium">
+                  {{ formatModifier(ability.savingThrow) }}
+                </span>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <aside class="lg:col-span-5 rounded-lg border p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">Session Notes</h3>
+          <span class="text-xs opacity-60">Draft</span>
+        </div>
+
+        <textarea
+          rows="18"
+          class="w-full rounded border bg-transparent p-3 text-sm leading-relaxed resize-y focus:outline-none"
+          placeholder="Write session notes, clues, combat reminders, NPCs..."
+          [value]="notes()"
+          (input)="notes.set($any($event.target).value)"
+        ></textarea>
+      </aside>
+    </div>
+  </div>
+}

@@ -4,10 +4,11 @@ import { ThemeMode, toColorScheme } from './core/models/theme.model';
 import { CharacterService } from './core/services/character.service';
 import { CharactersTab } from './features/characters/components/characters-tab/characters-tab';
 import { SettingsTab } from './features/settings/components/settings-tab/settings-tab';
+import { GeneralTab } from './features/general/components/general-tab/general-tab';
 
 @Component({
   selector: 'app-root',
-  imports: [MatTabGroup, MatTab, CharactersTab, SettingsTab],
+  imports: [MatTabGroup, MatTab, CharactersTab, SettingsTab, GeneralTab],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

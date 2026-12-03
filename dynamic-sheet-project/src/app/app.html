@@ -3,7 +3,7 @@
     <app-characters-tab (selectCharacter)="selectedTabIndex.set(1)" />
   </mat-tab>
   <mat-tab label="General" [disabled]="!characterService.activeCharacter()">
-    <div class="p-4">{{ characterService.activeCharacter()?.name }}</div>
+    <app-general-tab />
   </mat-tab>
   <mat-tab label="Equipment" [disabled]="!characterService.activeCharacter()">
     <div class="p-4">Equipment</div>
