@@ -1,4 +1,4 @@
-<mat-tab-group [(selectedIndex)]="selectedTabIndex">
+<mat-tab-group preserveContent [(selectedIndex)]="selectedTabIndex">
   <mat-tab label="Characters">
     <app-characters-tab (selectCharacter)="selectedTabIndex.set(1)" />
   </mat-tab>

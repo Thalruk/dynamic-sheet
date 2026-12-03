@@ -101,11 +101,51 @@
             <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">
               Attacks &amp; Damage
             </h3>
-            <span class="text-xs opacity-60">Placeholder</span>
+            <span class="text-xs opacity-60">Set 1 &amp; Set 2</span>
           </div>
 
-          <div class="rounded border border-dashed p-5 text-center text-sm opacity-75">
-            No attacks configured yet. Weapons, attack bonuses, and damage rolls will appear here.
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @for (setPreview of weaponSetPreviews(); track setPreview.setNumber) {
+              <div class="rounded border p-3 flex flex-col gap-2">
+                <div class="text-xs font-semibold uppercase tracking-wide opacity-75">
+                  Set {{ setPreview.setNumber }}
+                </div>
+
+                @if (setPreview.weapons.length === 0) {
+                  <div class="text-xs opacity-60 py-2">No weapons assigned</div>
+                } @else {
+                  <div class="flex flex-col gap-2">
+                    @for (item of setPreview.weapons; track item.weapon.id + '-' + $index) {
+                      <div
+                        class="rounded border p-2 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <div class="font-medium text-sm">{{ item.weapon.name }}</div>
+                          <div class="opacity-75">
+                            {{ item.usedAbility }}
+                            @if (item.isFinesseChoice) {
+                              <span>(Finesse)</span>
+                            }
+                            · {{ item.weapon.damageType }}
+                          </div>
+                        </div>
+
+                        <div class="text-right font-mono">
+                          <div>
+                            <span class="opacity-70">Hit:</span>
+                            <span class="font-semibold ml-1">{{ item.attackBonusFormatted }}</span>
+                          </div>
+                          <div>
+                            <span class="opacity-70">Dmg:</span>
+                            <span class="font-semibold ml-1">{{ item.damageExpression }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
           </div>
         </section>
 

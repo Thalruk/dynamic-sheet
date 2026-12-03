@@ -69,8 +69,6 @@ export class EquipmentTab {
   protected readonly weapons: ReadonlyArray<WeaponDefinition> = BUILTIN_WEAPONS;
 
   // Temporary per-character weapon sets until persisted on Character/service.
-  private readonly setsByCharacterId = signal<Record<string, CharacterWeaponSets>>({});
-
   private readonly weaponById = computed(() => {
     return new Map(this.weapons.map((weapon) => [weapon.id, weapon]));
   });
@@ -98,7 +96,7 @@ export class EquipmentTab {
       return [];
     }
 
-    const sets = this.setsByCharacterId()[currentChar.id] ?? EMPTY_SETS;
+    const sets = currentChar.weaponSets ?? EMPTY_SETS;
     return [this.resolveSet(1, sets.set1, modifiers), this.resolveSet(2, sets.set2, modifiers)];
   });
 
@@ -112,33 +110,14 @@ export class EquipmentTab {
     const selectedWeapon = weaponId ? (this.weaponById().get(weaponId) ?? null) : null;
     const twoHanded = isTwoHanded(selectedWeapon);
 
-    this.setsByCharacterId.update((map) => {
-      const prev = map[currentChar.id] ?? EMPTY_SETS;
-      const targetKey = setNumber === 1 ? 'set1' : 'set2';
-      const currentSlotSet = prev[targetKey];
-
-      let nextSlotSet: WeaponSetSlots;
-
-      if (hand === 'left') {
-        nextSlotSet = twoHanded
-          ? { leftHandWeaponId: weaponId, rightHandWeaponId: null }
-          : { ...currentSlotSet, leftHandWeaponId: weaponId };
-      } else {
-        nextSlotSet = twoHanded
-          ? { leftHandWeaponId: null, rightHandWeaponId: weaponId }
-          : { ...currentSlotSet, rightHandWeaponId: weaponId };
-      }
-
-      return {
-        ...map,
-        [currentChar.id]: {
-          ...prev,
-          [targetKey]: nextSlotSet,
-        },
-      };
-    });
+    this.characterService.setCharacterHandWeapon(
+      currentChar.id,
+      setNumber,
+      hand,
+      weaponId,
+      twoHanded,
+    );
   }
-
   private resolveSet(
     setNumber: 1 | 2,
     slots: WeaponSetSlots,

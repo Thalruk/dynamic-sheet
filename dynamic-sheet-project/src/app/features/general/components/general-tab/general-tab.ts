@@ -1,5 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Character } from '../../../../core/models/character.model';
+import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
+import {
+  Character,
+  CharacterWeaponSets,
+  WeaponSetSlots,
+} from '../../../../core/models/character.model';
+import {
+  AbilityKey,
+  AbilityModifiersMap,
+  resolveWeaponAbilityModifier,
+  WeaponDefinition,
+  WeaponProperty,
+} from '../../../../core/models/item.model';
 import { CharacterService } from '../../../../core/services/character.service';
 import {
   BreakdownEntry,
@@ -24,6 +36,19 @@ interface AbilityRow {
   savingThrowTone: DeltaTone;
 }
 
+interface WeaponAttackPreview {
+  weapon: WeaponDefinition;
+  usedAbility: AbilityKey.Strength | AbilityKey.Dexterity;
+  isFinesseChoice: boolean;
+  attackBonusFormatted: string;
+  damageExpression: string;
+}
+
+interface WeaponSetPreview {
+  setNumber: 1 | 2;
+  weapons: WeaponAttackPreview[];
+}
+
 const ABILITY_DEFINITIONS: ReadonlyArray<{ key: StatKey; label: string }> = [
   { key: 'strength', label: 'Strength' },
   { key: 'dexterity', label: 'Dexterity' },
@@ -32,6 +57,27 @@ const ABILITY_DEFINITIONS: ReadonlyArray<{ key: StatKey; label: string }> = [
   { key: 'wisdom', label: 'Wisdom' },
   { key: 'charisma', label: 'Charisma' },
 ];
+
+const EMPTY_WEAPON_SETS: CharacterWeaponSets = {
+  set1: { leftHandWeaponId: null, rightHandWeaponId: null },
+  set2: { leftHandWeaponId: null, rightHandWeaponId: null },
+};
+
+function isTwoHanded(weapon: WeaponDefinition | null): boolean {
+  return Boolean(weapon?.properties.includes(WeaponProperty.TwoHanded));
+}
+
+function formatDamageExpression(dice: string, modifier: number): string {
+  if (!dice) {
+    return `${Math.max(0, 1 + modifier)}`;
+  }
+
+  if (modifier === 0) {
+    return dice;
+  }
+
+  return modifier > 0 ? `${dice} +${modifier}` : `${dice} ${modifier}`;
+}
 
 function getDeltaTone(delta: number): DeltaTone {
   if (delta > 0) {
@@ -53,6 +99,10 @@ export class GeneralTab {
   protected readonly character = this.characterService.activeCharacter;
   protected readonly notes = signal('');
 
+  private readonly weaponById = new Map<string, WeaponDefinition>(
+    BUILTIN_WEAPONS.map((weapon) => [weapon.id, weapon]),
+  );
+
   protected readonly abilities = computed<AbilityRow[]>(() => {
     const current = this.character();
     if (!current) {
@@ -62,7 +112,6 @@ export class GeneralTab {
     return ABILITY_DEFINITIONS.map(({ key, label }) => {
       const baseScore = current.stats[key];
 
-      // Future hook: add race bonuses, equipment bonuses, and active effect modifiers here.
       const extraScoreEntries: BreakdownEntry[] = [];
       const scoreCalc = buildAbilityScoreCalculation(baseScore, extraScoreEntries);
 
@@ -70,7 +119,6 @@ export class GeneralTab {
       const baseModifier = getAbilityModifier(baseScore);
       const modifierTone = getDeltaTone(modifier - baseModifier);
 
-      // Future hook: add proficiency bonus, equipment, or effect modifiers for saving throws.
       const extraSaveEntries: BreakdownEntry[] = [];
       const savingThrow = buildSavingThrowRoll(label, modifier, extraSaveEntries);
       const savingThrowTone = getDeltaTone(savingThrow.bonusDelta);
@@ -85,6 +133,29 @@ export class GeneralTab {
         savingThrowTone,
       };
     });
+  });
+
+  protected readonly weaponSetPreviews = computed<WeaponSetPreview[]>(() => {
+    const current = this.character();
+    if (!current) {
+      return [];
+    }
+
+    const modifiers: AbilityModifiersMap = {
+      [AbilityKey.Strength]: getAbilityModifier(current.stats.strength),
+      [AbilityKey.Dexterity]: getAbilityModifier(current.stats.dexterity),
+      [AbilityKey.Constitution]: getAbilityModifier(current.stats.constitution),
+      [AbilityKey.Intelligence]: getAbilityModifier(current.stats.intelligence),
+      [AbilityKey.Wisdom]: getAbilityModifier(current.stats.wisdom),
+      [AbilityKey.Charisma]: getAbilityModifier(current.stats.charisma),
+    };
+
+    const sets = current.weaponSets ?? EMPTY_WEAPON_SETS;
+
+    return [
+      this.buildSetPreview(1, sets.set1, modifiers),
+      this.buildSetPreview(2, sets.set2, modifiers),
+    ];
   });
 
   protected formatModifier(value: number): string {
@@ -113,5 +184,45 @@ export class GeneralTab {
 
   protected getAbilityTone(delta: number): DeltaTone {
     return getDeltaTone(delta);
+  }
+
+  private buildSetPreview(
+    setNumber: 1 | 2,
+    slots: WeaponSetSlots,
+    modifiers: AbilityModifiersMap,
+  ): WeaponSetPreview {
+    const leftWeapon = slots.leftHandWeaponId
+      ? (this.weaponById.get(slots.leftHandWeaponId) ?? null)
+      : null;
+    const rightWeapon = slots.rightHandWeaponId
+      ? (this.weaponById.get(slots.rightHandWeaponId) ?? null)
+      : null;
+
+    const selectedWeapons: WeaponDefinition[] = [];
+    if (isTwoHanded(leftWeapon) && leftWeapon) {
+      selectedWeapons.push(leftWeapon);
+    } else if (isTwoHanded(rightWeapon) && rightWeapon) {
+      selectedWeapons.push(rightWeapon);
+    } else {
+      if (leftWeapon) {
+        selectedWeapons.push(leftWeapon);
+      }
+      if (rightWeapon) {
+        selectedWeapons.push(rightWeapon);
+      }
+    }
+
+    const weapons: WeaponAttackPreview[] = selectedWeapons.map((weapon) => {
+      const resolved = resolveWeaponAbilityModifier(weapon, modifiers);
+      return {
+        weapon,
+        usedAbility: resolved.ability,
+        isFinesseChoice: resolved.isFinesseChoice,
+        attackBonusFormatted: formatSigned(resolved.modifier),
+        damageExpression: formatDamageExpression(weapon.damageDice, resolved.modifier),
+      };
+    });
+
+    return { setNumber, weapons };
   }
 }
