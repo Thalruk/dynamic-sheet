@@ -12,7 +12,7 @@
     <button
       type="button"
       class="flex-1 w-full flex items-center justify-center text-sm font-medium cursor-pointer hover:opacity-80"
-      (click)="importRequested.emit()"
+      (click)="openImportModal()"
     >
       Import Character
     </button>
@@ -50,4 +50,8 @@
     (closed)="closeModal()"
     (saved)="onCharacterSaved($event)"
   />
+}
+
+@if (isImportModalOpen()) {
+  <app-character-import-modal (closed)="closeImportModal()" />
 }

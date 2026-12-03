@@ -1,0 +1,36 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+  (click)="onClose()"
+>
+  <div
+    class="w-full max-w-lg rounded-lg border p-5 bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] shadow-xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold">Import Character</h2>
+      <button
+        type="button"
+        class="px-2 py-1 rounded cursor-pointer hover:opacity-80"
+        (click)="onClose()"
+      >
+        X
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-4">
+      <p class="text-sm opacity-80">
+        Character import UI placeholder (file upload / JSON paste coming soon).
+      </p>
+
+      <div class="flex justify-end gap-2 mt-2">
+        <button
+          type="button"
+          class="px-4 py-2 rounded border cursor-pointer hover:opacity-80"
+          (click)="onClose()"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

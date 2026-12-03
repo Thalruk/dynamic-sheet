@@ -1,20 +1,21 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { Character } from '../../../../core/models/character.model';
 import { CharacterService } from '../../../../core/services/character.service';
+import { CharacterImportModal } from '../character-import-modal/character-import-modal';
 import { CharacterModal } from '../character-modal/character-modal';
 
 @Component({
   selector: 'app-characters-tab',
-  imports: [CharacterModal],
+  imports: [CharacterModal, CharacterImportModal],
   templateUrl: 'characters-tab.html',
 })
 export class CharactersTab {
   protected readonly characterService = inject(CharacterService);
 
   public readonly selectCharacter = output<void>();
-  public readonly importRequested = output<void>();
 
   protected readonly modalCharacter = signal<Character | null | undefined>(undefined);
+  protected readonly isImportModalOpen = signal(false);
 
   protected onSelect(characterId: string): void {
     this.characterService.selectCharacter(characterId);
@@ -37,6 +38,14 @@ export class CharactersTab {
 
   protected closeModal(): void {
     this.modalCharacter.set(undefined);
+  }
+
+  protected openImportModal(): void {
+    this.isImportModalOpen.set(true);
+  }
+
+  protected closeImportModal(): void {
+    this.isImportModalOpen.set(false);
   }
 
   protected onCharacterSaved(character: Character): void {
