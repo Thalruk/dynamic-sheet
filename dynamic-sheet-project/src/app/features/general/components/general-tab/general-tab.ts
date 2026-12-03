@@ -69,7 +69,7 @@ function formatDamageExpression(dice: string, modifier: number): string {
     return dice;
   }
 
-  return modifier > 0 ? `${dice} +${modifier}` : `${dice} ${modifier}`;
+  return modifier > 0 ? `${dice} + ${modifier}` : `${dice} ${modifier}`;
 }
 
 function getDeltaTone(delta: number): DeltaTone {
