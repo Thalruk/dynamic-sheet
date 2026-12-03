@@ -1,34 +1,40 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import {
-  Character,
+  ABILITY_FIELDS,
   CharacterWeaponSets,
+  createEmptyWeaponSets,
   WeaponSetSlots,
 } from '../../../../core/models/character.model';
 import {
-  AbilityKey,
-  AbilityModifiersMap,
+  hasWeaponProperty,
   resolveWeaponAbilityModifier,
   WeaponDefinition,
   WeaponProperty,
 } from '../../../../core/models/item.model';
-import { CharacterService } from '../../../../core/services/character.service';
+import { CharacterService, WeaponSetNumber } from '../../../../core/services/character.service';
 import {
-  BreakdownEntry,
   buildAbilityScoreCalculation,
   buildSavingThrowRoll,
   CalculatedRoll,
   CalculatedScore,
+  computeAbilityModifiers,
+  formatD20Roll,
   formatSigned,
   getAbilityModifier,
 } from '../../../../core/utils/character-roll.utils';
+import {
+  AbilityKey,
+  AbilityModifiersMap,
+  MartialAbilityKey,
+} from '../../../../core/models/ability.model';
 
-type StatKey = keyof Character['stats'];
 type DeltaTone = 'positive' | 'negative' | 'neutral';
 
 interface AbilityRow {
-  key: StatKey;
+  key: AbilityKey;
   label: string;
+  shortLabel: string;
   scoreCalc: CalculatedScore;
   modifier: number;
   modifierTone: DeltaTone;
@@ -38,7 +44,7 @@ interface AbilityRow {
 
 interface WeaponAttackPreview {
   weapon: WeaponDefinition;
-  usedAbility: AbilityKey.Strength | AbilityKey.Dexterity;
+  usedAbility: MartialAbilityKey;
   abilityModifier: number;
   isFinesseChoice: boolean;
   attackRollExpression: string;
@@ -46,26 +52,12 @@ interface WeaponAttackPreview {
 }
 
 interface WeaponSetPreview {
-  setNumber: 1 | 2;
+  setNumber: WeaponSetNumber;
   weapons: WeaponAttackPreview[];
 }
 
-const ABILITY_DEFINITIONS: ReadonlyArray<{ key: StatKey; label: string }> = [
-  { key: 'strength', label: 'Strength' },
-  { key: 'dexterity', label: 'Dexterity' },
-  { key: 'constitution', label: 'Constitution' },
-  { key: 'intelligence', label: 'Intelligence' },
-  { key: 'wisdom', label: 'Wisdom' },
-  { key: 'charisma', label: 'Charisma' },
-];
-
-const EMPTY_WEAPON_SETS: CharacterWeaponSets = {
-  set1: { leftHandWeaponId: null, rightHandWeaponId: null },
-  set2: { leftHandWeaponId: null, rightHandWeaponId: null },
-};
-
 function isTwoHanded(weapon: WeaponDefinition | null): boolean {
-  return Boolean(weapon?.properties.includes(WeaponProperty.TwoHanded));
+  return weapon ? hasWeaponProperty(weapon, WeaponProperty.TwoHanded) : false;
 }
 
 function formatDamageExpression(dice: string, modifier: number): string {
@@ -103,11 +95,6 @@ export class GeneralTab {
   private readonly weaponById = new Map<string, WeaponDefinition>(
     BUILTIN_WEAPONS.map((weapon) => [weapon.id, weapon]),
   );
-  protected readonly activeWeaponSets = computed<WeaponSetPreview[]>(() =>
-    this.weaponSetPreviews().filter((setPreview) => setPreview.weapons.length > 0),
-  );
-
-  protected readonly hasAnyWeapon = computed<boolean>(() => this.activeWeaponSets().length > 0);
 
   protected readonly abilities = computed<AbilityRow[]>(() => {
     const current = this.character();
@@ -115,23 +102,21 @@ export class GeneralTab {
       return [];
     }
 
-    return ABILITY_DEFINITIONS.map(({ key, label }) => {
+    return ABILITY_FIELDS.map(({ key, label, shortLabel }) => {
       const baseScore = current.stats[key];
-
-      const extraScoreEntries: BreakdownEntry[] = [];
-      const scoreCalc = buildAbilityScoreCalculation(baseScore, extraScoreEntries);
+      const scoreCalc = buildAbilityScoreCalculation(baseScore, []);
 
       const modifier = getAbilityModifier(scoreCalc.total);
       const baseModifier = getAbilityModifier(baseScore);
       const modifierTone = getDeltaTone(modifier - baseModifier);
 
-      const extraSaveEntries: BreakdownEntry[] = [];
-      const savingThrow = buildSavingThrowRoll(label, modifier, extraSaveEntries);
+      const savingThrow = buildSavingThrowRoll(label, modifier, []);
       const savingThrowTone = getDeltaTone(savingThrow.bonusDelta);
 
       return {
         key,
         label,
+        shortLabel,
         scoreCalc,
         modifier,
         modifierTone,
@@ -147,22 +132,20 @@ export class GeneralTab {
       return [];
     }
 
-    const modifiers: AbilityModifiersMap = {
-      [AbilityKey.Strength]: getAbilityModifier(current.stats.strength),
-      [AbilityKey.Dexterity]: getAbilityModifier(current.stats.dexterity),
-      [AbilityKey.Constitution]: getAbilityModifier(current.stats.constitution),
-      [AbilityKey.Intelligence]: getAbilityModifier(current.stats.intelligence),
-      [AbilityKey.Wisdom]: getAbilityModifier(current.stats.wisdom),
-      [AbilityKey.Charisma]: getAbilityModifier(current.stats.charisma),
-    };
-
-    const sets = current.weaponSets ?? EMPTY_WEAPON_SETS;
+    const modifiers: AbilityModifiersMap = computeAbilityModifiers(current.stats);
+    const sets: CharacterWeaponSets = current.weaponSets ?? createEmptyWeaponSets();
 
     return [
       this.buildSetPreview(1, sets.set1, modifiers),
       this.buildSetPreview(2, sets.set2, modifiers),
     ];
   });
+
+  protected readonly activeWeaponSets = computed<WeaponSetPreview[]>(() =>
+    this.weaponSetPreviews().filter((setPreview) => setPreview.weapons.length > 0),
+  );
+
+  protected readonly hasAnyWeapon = computed<boolean>(() => this.activeWeaponSets().length > 0);
 
   protected formatModifier(value: number): string {
     return formatSigned(value);
@@ -193,7 +176,7 @@ export class GeneralTab {
   }
 
   private buildSetPreview(
-    setNumber: 1 | 2,
+    setNumber: WeaponSetNumber,
     slots: WeaponSetSlots,
     modifiers: AbilityModifiersMap,
   ): WeaponSetPreview {
@@ -205,9 +188,9 @@ export class GeneralTab {
       : null;
 
     const selectedWeapons: WeaponDefinition[] = [];
-    if (isTwoHanded(leftWeapon) && leftWeapon) {
+    if (leftWeapon && isTwoHanded(leftWeapon)) {
       selectedWeapons.push(leftWeapon);
-    } else if (isTwoHanded(rightWeapon) && rightWeapon) {
+    } else if (rightWeapon && isTwoHanded(rightWeapon)) {
       selectedWeapons.push(rightWeapon);
     } else {
       if (leftWeapon) {
@@ -225,7 +208,7 @@ export class GeneralTab {
         usedAbility: resolved.ability,
         abilityModifier: resolved.modifier,
         isFinesseChoice: resolved.isFinesseChoice,
-        attackRollExpression: `1d20 ${formatSigned(resolved.modifier)}`,
+        attackRollExpression: formatD20Roll(resolved.modifier),
         damageExpression: formatDamageExpression(weapon.damageDice, resolved.modifier),
       };
     });

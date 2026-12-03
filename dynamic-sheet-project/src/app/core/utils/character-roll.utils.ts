@@ -1,4 +1,8 @@
+import { AbilityKey } from '../models/ability.model';
+import { CharacterStats } from '../models/character.model';
+
 export type BreakdownKind = 'base' | 'bonus' | 'penalty';
+export type AbilityModifiersMap = Record<AbilityKey, number>;
 
 export interface BreakdownEntry {
   label: string;
@@ -21,6 +25,17 @@ export interface CalculatedRoll {
 
 export function getAbilityModifier(score: number): number {
   return Math.floor((score - 10) / 2);
+}
+
+export function computeAbilityModifiers(stats: CharacterStats): AbilityModifiersMap {
+  return {
+    [AbilityKey.Strength]: getAbilityModifier(stats[AbilityKey.Strength]),
+    [AbilityKey.Dexterity]: getAbilityModifier(stats[AbilityKey.Dexterity]),
+    [AbilityKey.Constitution]: getAbilityModifier(stats[AbilityKey.Constitution]),
+    [AbilityKey.Intelligence]: getAbilityModifier(stats[AbilityKey.Intelligence]),
+    [AbilityKey.Wisdom]: getAbilityModifier(stats[AbilityKey.Wisdom]),
+    [AbilityKey.Charisma]: getAbilityModifier(stats[AbilityKey.Charisma]),
+  };
 }
 
 export function formatSigned(value: number): string {

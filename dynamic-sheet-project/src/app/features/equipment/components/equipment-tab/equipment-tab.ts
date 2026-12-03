@@ -1,24 +1,23 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import {
-  AbilityKey,
-  AbilityModifiersMap,
+  CharacterWeaponSets,
+  createEmptyWeaponSets,
+  WeaponSetSlots,
+} from '../../../../core/models/character.model';
+import {
+  hasWeaponProperty,
   resolveWeaponAbilityModifier,
   WeaponDefinition,
   WeaponProperty,
 } from '../../../../core/models/item.model';
-import { CharacterService } from '../../../../core/services/character.service';
-import { formatSigned, getAbilityModifier } from '../../../../core/utils/character-roll.utils';
-
-export interface WeaponSetSlots {
-  leftHandWeaponId: string | null;
-  rightHandWeaponId: string | null;
-}
-
-export interface CharacterWeaponSets {
-  set1: WeaponSetSlots;
-  set2: WeaponSetSlots;
-}
+import {
+  CharacterService,
+  WeaponHand,
+  WeaponSetNumber,
+} from '../../../../core/services/character.service';
+import { computeAbilityModifiers, formatSigned } from '../../../../core/utils/character-roll.utils';
+import { AbilityModifiersMap, MartialAbilityKey } from '../../../../core/models/ability.model';
 
 export interface ResolvedHandSlot {
   weapon: WeaponDefinition | null;
@@ -27,7 +26,7 @@ export interface ResolvedHandSlot {
 
 export interface WeaponAttackSummary {
   weapon: WeaponDefinition;
-  usedAbility: AbilityKey.Strength | AbilityKey.Dexterity;
+  usedAbility: MartialAbilityKey;
   abilityModifier: number;
   isFinesseChoice: boolean;
   attackBonusFormatted: string;
@@ -35,26 +34,48 @@ export interface WeaponAttackSummary {
 }
 
 export interface ResolvedWeaponSetView {
-  setNumber: 1 | 2;
+  setNumber: WeaponSetNumber;
   leftHand: ResolvedHandSlot;
   rightHand: ResolvedHandSlot;
   weaponSummaries: WeaponAttackSummary[];
 }
 
-const EMPTY_SETS: CharacterWeaponSets = {
-  set1: { leftHandWeaponId: null, rightHandWeaponId: null },
-  set2: { leftHandWeaponId: null, rightHandWeaponId: null },
-};
-
 function isTwoHanded(weapon: WeaponDefinition | null): boolean {
-  return Boolean(weapon?.properties.includes(WeaponProperty.TwoHanded));
+  return weapon ? hasWeaponProperty(weapon, WeaponProperty.TwoHanded) : false;
 }
 
 function formatDamageRoll(dice: string, modifier: number): string {
+  if (!dice) {
+    return `${Math.max(0, 1 + modifier)}`;
+  }
+
   if (modifier === 0) {
     return dice;
   }
+
   return modifier > 0 ? `${dice} +${modifier}` : `${dice} ${modifier}`;
+}
+
+function collectSetWeapons(
+  leftWeapon: WeaponDefinition | null,
+  rightWeapon: WeaponDefinition | null,
+): WeaponDefinition[] {
+  if (leftWeapon && isTwoHanded(leftWeapon)) {
+    return [leftWeapon];
+  }
+
+  if (rightWeapon && isTwoHanded(rightWeapon)) {
+    return [rightWeapon];
+  }
+
+  const result: WeaponDefinition[] = [];
+  if (leftWeapon) {
+    result.push(leftWeapon);
+  }
+  if (rightWeapon) {
+    result.push(rightWeapon);
+  }
+  return result;
 }
 
 @Component({
@@ -65,28 +86,15 @@ function formatDamageRoll(dice: string, modifier: number): string {
 export class EquipmentTab {
   protected readonly characterService = inject(CharacterService);
   protected readonly character = this.characterService.activeCharacter;
+  protected readonly weapons: readonly WeaponDefinition[] = BUILTIN_WEAPONS;
 
-  protected readonly weapons: ReadonlyArray<WeaponDefinition> = BUILTIN_WEAPONS;
-
-  // Temporary per-character weapon sets until persisted on Character/service.
   private readonly weaponById = computed(() => {
-    return new Map(this.weapons.map((weapon) => [weapon.id, weapon]));
+    return new Map<string, WeaponDefinition>(this.weapons.map((weapon) => [weapon.id, weapon]));
   });
 
   private readonly abilityModifiers = computed<AbilityModifiersMap | null>(() => {
     const currentChar = this.character();
-    if (!currentChar) {
-      return null;
-    }
-
-    return {
-      [AbilityKey.Strength]: getAbilityModifier(currentChar.stats.strength),
-      [AbilityKey.Dexterity]: getAbilityModifier(currentChar.stats.dexterity),
-      [AbilityKey.Constitution]: getAbilityModifier(currentChar.stats.constitution),
-      [AbilityKey.Intelligence]: getAbilityModifier(currentChar.stats.intelligence),
-      [AbilityKey.Wisdom]: getAbilityModifier(currentChar.stats.wisdom),
-      [AbilityKey.Charisma]: getAbilityModifier(currentChar.stats.charisma),
-    };
+    return currentChar ? computeAbilityModifiers(currentChar.stats) : null;
   });
 
   protected readonly resolvedSets = computed<ResolvedWeaponSetView[]>(() => {
@@ -96,11 +104,11 @@ export class EquipmentTab {
       return [];
     }
 
-    const sets = currentChar.weaponSets ?? EMPTY_SETS;
+    const sets: CharacterWeaponSets = currentChar.weaponSets ?? createEmptyWeaponSets();
     return [this.resolveSet(1, sets.set1, modifiers), this.resolveSet(2, sets.set2, modifiers)];
   });
 
-  protected onHandChange(setNumber: 1 | 2, hand: 'left' | 'right', rawWeaponId: string): void {
+  protected onHandChange(setNumber: WeaponSetNumber, hand: WeaponHand, rawWeaponId: string): void {
     const currentChar = this.character();
     if (!currentChar) {
       return;
@@ -108,18 +116,18 @@ export class EquipmentTab {
 
     const weaponId = rawWeaponId || null;
     const selectedWeapon = weaponId ? (this.weaponById().get(weaponId) ?? null) : null;
-    const twoHanded = isTwoHanded(selectedWeapon);
 
     this.characterService.setCharacterHandWeapon(
       currentChar.id,
       setNumber,
       hand,
       weaponId,
-      twoHanded,
+      isTwoHanded(selectedWeapon),
     );
   }
+
   private resolveSet(
-    setNumber: 1 | 2,
+    setNumber: WeaponSetNumber,
     slots: WeaponSetSlots,
     modifiers: AbilityModifiersMap,
   ): ResolvedWeaponSetView {
@@ -132,49 +140,36 @@ export class EquipmentTab {
     const leftIsTwoHanded = isTwoHanded(leftWeapon);
     const rightIsTwoHanded = isTwoHanded(rightWeapon);
 
-    const resolvedLeft: ResolvedHandSlot = {
+    const leftHand: ResolvedHandSlot = {
       weapon: leftIsTwoHanded ? leftWeapon : rightIsTwoHanded ? rightWeapon : leftWeapon,
       lockedByTwoHanded: rightIsTwoHanded && !leftIsTwoHanded,
     };
 
-    const resolvedRight: ResolvedHandSlot = {
+    const rightHand: ResolvedHandSlot = {
       weapon: rightIsTwoHanded ? rightWeapon : leftIsTwoHanded ? leftWeapon : rightWeapon,
       lockedByTwoHanded: leftIsTwoHanded && !rightIsTwoHanded,
     };
 
-    // Avoid duplicating a two-handed weapon that occupies both hands in the same set.
-    const weaponsInSet: WeaponDefinition[] = [];
-    if (leftIsTwoHanded && leftWeapon) {
-      weaponsInSet.push(leftWeapon);
-    } else if (rightIsTwoHanded && rightWeapon) {
-      weaponsInSet.push(rightWeapon);
-    } else {
-      if (leftWeapon) {
-        weaponsInSet.push(leftWeapon);
-      }
-      if (rightWeapon) {
-        weaponsInSet.push(rightWeapon);
-      }
-    }
+    const weaponSummaries: WeaponAttackSummary[] = collectSetWeapons(leftWeapon, rightWeapon).map(
+      (weapon) => {
+        const resolvedAbility = resolveWeaponAbilityModifier(weapon, modifiers);
+        const mod = resolvedAbility.modifier;
 
-    const weaponSummaries: WeaponAttackSummary[] = weaponsInSet.map((weapon) => {
-      const resolvedAbility = resolveWeaponAbilityModifier(weapon, modifiers);
-      const mod = resolvedAbility.modifier;
-
-      return {
-        weapon,
-        usedAbility: resolvedAbility.ability,
-        abilityModifier: mod,
-        isFinesseChoice: resolvedAbility.isFinesseChoice,
-        attackBonusFormatted: formatSigned(mod),
-        damageExpression: formatDamageRoll(weapon.damageDice, mod),
-      };
-    });
+        return {
+          weapon,
+          usedAbility: resolvedAbility.ability,
+          abilityModifier: mod,
+          isFinesseChoice: resolvedAbility.isFinesseChoice,
+          attackBonusFormatted: formatSigned(mod),
+          damageExpression: formatDamageRoll(weapon.damageDice, mod),
+        };
+      },
+    );
 
     return {
       setNumber,
-      leftHand: resolvedLeft,
-      rightHand: resolvedRight,
+      leftHand,
+      rightHand,
       weaponSummaries,
     };
   }

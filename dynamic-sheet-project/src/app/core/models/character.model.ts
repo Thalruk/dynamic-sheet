@@ -1,14 +1,31 @@
-export type AbilityKey = keyof CharacterStats;
+import { AbilityKey } from './ability.model';
 
-export interface Character {
-  id: string;
-  name: string;
-  level: number;
-  hitDice: number;
-  hitPoints: HitPoints;
-  armorClass: number;
-  stats: CharacterStats;
-  weaponSets?: CharacterWeaponSets;
+export type CharacterStats = Record<AbilityKey, number>;
+
+export interface AbilityFieldDefinition {
+  readonly key: AbilityKey;
+  readonly label: string;
+  readonly shortLabel: string;
+}
+
+export const ABILITY_FIELDS: readonly AbilityFieldDefinition[] = [
+  { key: AbilityKey.Strength, label: 'Strength', shortLabel: 'STR' },
+  { key: AbilityKey.Dexterity, label: 'Dexterity', shortLabel: 'DEX' },
+  { key: AbilityKey.Constitution, label: 'Constitution', shortLabel: 'CON' },
+  { key: AbilityKey.Intelligence, label: 'Intelligence', shortLabel: 'INT' },
+  { key: AbilityKey.Wisdom, label: 'Wisdom', shortLabel: 'WIS' },
+  { key: AbilityKey.Charisma, label: 'Charisma', shortLabel: 'CHA' },
+];
+
+export function createDefaultStats(baseValue = 10): CharacterStats {
+  return {
+    [AbilityKey.Strength]: baseValue,
+    [AbilityKey.Dexterity]: baseValue,
+    [AbilityKey.Constitution]: baseValue,
+    [AbilityKey.Intelligence]: baseValue,
+    [AbilityKey.Wisdom]: baseValue,
+    [AbilityKey.Charisma]: baseValue,
+  };
 }
 
 export interface WeaponSetSlots {
@@ -27,33 +44,15 @@ export interface HitPoints {
   temporary: number;
 }
 
-export interface CharacterStats {
-  strength: number;
-  dexterity: number;
-  constitution: number;
-  wisdom: number;
-  intelligence: number;
-  charisma: number;
-}
-
-export const ABILITY_FIELDS: ReadonlyArray<{ key: AbilityKey; label: string }> = [
-  { key: 'strength', label: 'Strength' },
-  { key: 'dexterity', label: 'Dexterity' },
-  { key: 'constitution', label: 'Constitution' },
-  { key: 'intelligence', label: 'Intelligence' },
-  { key: 'wisdom', label: 'Wisdom' },
-  { key: 'charisma', label: 'Charisma' },
-];
-
-export function createDefaultStats(baseValue = 10): CharacterStats {
-  return {
-    strength: baseValue,
-    dexterity: baseValue,
-    constitution: baseValue,
-    intelligence: baseValue,
-    wisdom: baseValue,
-    charisma: baseValue,
-  };
+export interface Character {
+  id: string;
+  name: string;
+  level: number;
+  hitDice: number;
+  hitPoints: HitPoints;
+  armorClass: number;
+  stats: CharacterStats;
+  weaponSets?: CharacterWeaponSets;
 }
 
 export function createEmptyWeaponSets(): CharacterWeaponSets {

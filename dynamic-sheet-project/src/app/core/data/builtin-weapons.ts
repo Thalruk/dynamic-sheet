@@ -1,5 +1,5 @@
+import { AbilityKey } from '../models/ability.model';
 import {
-  AbilityKey,
   DamageType,
   ItemCategory,
   ItemSource,

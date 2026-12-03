@@ -1,11 +1,11 @@
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import {
   ABILITY_FIELDS,
-  AbilityKey,
   Character,
   CharacterStats,
   createDefaultStats,
 } from '../../../../core/models/character.model';
+import { AbilityKey } from '../../../../core/models/ability.model';
 
 interface CharacterFormState {
   name: string;

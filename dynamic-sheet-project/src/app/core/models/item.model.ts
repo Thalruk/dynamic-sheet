@@ -1,3 +1,5 @@
+import { AbilityKey, AbilityModifiersMap, MartialAbilityKey } from './ability.model';
+
 export enum ItemCategory {
   Weapon = 'WEAPON',
   Armor = 'ARMOR',
@@ -9,17 +11,6 @@ export enum ItemSource {
   Custom = 'CUSTOM',
   Imported = 'IMPORTED',
 }
-
-export enum AbilityKey {
-  Strength = 'STRENGTH',
-  Dexterity = 'DEXTERITY',
-  Constitution = 'CONSTITUTION',
-  Intelligence = 'INTELLIGENCE',
-  Wisdom = 'WISDOM',
-  Charisma = 'CHARISMA',
-}
-
-export type MartialAbilityKey = AbilityKey.Strength | AbilityKey.Dexterity;
 
 export enum DamageType {
   Slashing = 'SLASHING',
@@ -61,8 +52,6 @@ export interface WeaponDefinition {
   readonly versatileDamageDice?: string;
   readonly weight?: number;
 }
-
-export type AbilityModifiersMap = Record<AbilityKey, number>;
 
 export interface ResolvedWeaponAbility {
   readonly ability: MartialAbilityKey;
