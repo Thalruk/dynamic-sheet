@@ -1,0 +1,118 @@
+@if (character(); as char) {
+  <div class="mx-auto w-full max-w-6xl p-4 sm:p-6 flex flex-col gap-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+      <div>
+        <h2 class="text-2xl font-semibold leading-tight">{{ char.name }} — Equipment</h2>
+        <div class="text-sm opacity-75 mt-0.5">
+          Two weapon sets · Two-handed weapons occupy both hands
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      @for (setView of resolvedSets(); track setView.setNumber) {
+        <section class="rounded-lg border p-4 flex flex-col gap-4">
+          <h3 class="text-sm font-semibold uppercase tracking-wider">
+            Weapon Set {{ setView.setNumber }}
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Left Hand -->
+            <div class="flex flex-col gap-1.5">
+              <label
+                [for]="'set-' + setView.setNumber + '-left'"
+                class="text-xs font-medium uppercase tracking-wide opacity-80"
+              >
+                Left Hand
+              </label>
+
+              @if (setView.leftHand.lockedByTwoHanded) {
+                <div class="px-3 py-2 rounded border border-dashed text-xs opacity-75">
+                  Occupied by {{ setView.leftHand.weapon?.name }} (2H)
+                </div>
+              } @else {
+                <select
+                  [id]="'set-' + setView.setNumber + '-left'"
+                  class="px-3 py-2 rounded border bg-[var(--mat-sys-surface)] text-sm"
+                  [value]="setView.leftHand.weapon?.id ?? ''"
+                  (change)="onHandChange(setView.setNumber, 'left', $any($event.target).value)"
+                >
+                  <option value="">None</option>
+                  @for (weapon of weapons; track weapon.id) {
+                    <option [value]="weapon.id">{{ weapon.name }} ({{ weapon.damageDice }})</option>
+                  }
+                </select>
+              }
+            </div>
+
+            <!-- Right Hand -->
+            <div class="flex flex-col gap-1.5">
+              <label
+                [for]="'set-' + setView.setNumber + '-right'"
+                class="text-xs font-medium uppercase tracking-wide opacity-80"
+              >
+                Right Hand
+              </label>
+
+              @if (setView.rightHand.lockedByTwoHanded) {
+                <div class="px-3 py-2 rounded border border-dashed text-xs opacity-75">
+                  Occupied by {{ setView.rightHand.weapon?.name }} (2H)
+                </div>
+              } @else {
+                <select
+                  [id]="'set-' + setView.setNumber + '-right'"
+                  class="px-3 py-2 rounded border bg-[var(--mat-sys-surface)] text-sm"
+                  [value]="setView.rightHand.weapon?.id ?? ''"
+                  (change)="onHandChange(setView.setNumber, 'right', $any($event.target).value)"
+                >
+                  <option value="">None</option>
+                  @for (weapon of weapons; track weapon.id) {
+                    <option [value]="weapon.id">{{ weapon.name }} ({{ weapon.damageDice }})</option>
+                  }
+                </select>
+              }
+            </div>
+          </div>
+
+          <div class="border-t pt-3 flex flex-col gap-2">
+            <div class="text-xs font-semibold uppercase tracking-wider opacity-75">Set Stats</div>
+
+            @if (setView.weaponSummaries.length === 0) {
+              <div class="text-xs opacity-65">No weapons in this set.</div>
+            } @else {
+              <div class="flex flex-col gap-2">
+                @for (summary of setView.weaponSummaries; track summary.weapon.id + '-' + $index) {
+                  <div
+                    class="rounded border p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <div class="font-medium text-sm">{{ summary.weapon.name }}</div>
+                      <div class="opacity-75">
+                        {{ summary.usedAbility }}
+                        @if (summary.isFinesseChoice) {
+                          <span>(Finesse)</span>
+                        }
+                        · {{ summary.weapon.damageType }}
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 font-mono">
+                      <div>
+                        <span class="opacity-70">Hit:</span>
+                        <span class="font-semibold ml-1">{{ summary.attackBonusFormatted }}</span>
+                      </div>
+                      <div>
+                        <span class="opacity-70">Dmg:</span>
+                        <span class="font-semibold ml-1">{{ summary.damageExpression }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+}

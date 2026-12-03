@@ -6,6 +6,17 @@ export interface Character {
   hitPoints: HitPoints;
   armorClass: number;
   stats: CharacterStats;
+  weaponSets?: CharacterWeaponSets;
+}
+
+export interface WeaponSetSlots {
+  leftHandWeaponId: string | null;
+  rightHandWeaponId: string | null;
+}
+
+export interface CharacterWeaponSets {
+  set1: WeaponSetSlots;
+  set2: WeaponSetSlots;
 }
 
 export interface HitPoints {

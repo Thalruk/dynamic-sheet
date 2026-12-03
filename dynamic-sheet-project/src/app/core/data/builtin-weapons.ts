@@ -5,9 +5,20 @@ import {
   ItemSource,
   WeaponDefinition,
   WeaponProperty,
-} from '../app/core/models/item.model';
+} from '../models/item.model';
 
 export const BUILTIN_WEAPONS: ReadonlyArray<WeaponDefinition> = [
+  {
+    id: 'fists',
+    name: 'Fists (Unarmed Strike)',
+    category: ItemCategory.Weapon,
+    source: ItemSource.Builtin,
+    damageDice: '',
+    damageType: DamageType.Bludgeoning,
+    primaryAbility: AbilityKey.Strength,
+    properties: [],
+    weight: 0,
+  },
   {
     id: 'dagger',
     name: 'Dagger',
@@ -73,6 +84,17 @@ export const BUILTIN_WEAPONS: ReadonlyArray<WeaponDefinition> = [
     damageType: DamageType.Piercing,
     primaryAbility: AbilityKey.Dexterity,
     properties: [WeaponProperty.Ammunition, WeaponProperty.TwoHanded],
+    weight: 2,
+  },
+  {
+    id: 'longbow',
+    name: 'Longbow',
+    category: ItemCategory.Weapon,
+    source: ItemSource.Builtin,
+    damageDice: '1d8',
+    damageType: DamageType.Piercing,
+    primaryAbility: AbilityKey.Dexterity,
+    properties: [WeaponProperty.Ammunition, WeaponProperty.Heavy, WeaponProperty.TwoHanded],
     weight: 2,
   },
 ];

@@ -5,10 +5,11 @@ import { CharacterService } from './core/services/character.service';
 import { CharactersTab } from './features/characters/components/characters-tab/characters-tab';
 import { SettingsTab } from './features/settings/components/settings-tab/settings-tab';
 import { GeneralTab } from './features/general/components/general-tab/general-tab';
+import { EquipmentTab } from './features/equipment/components/equipment-tab/equipment-tab';
 
 @Component({
   selector: 'app-root',
-  imports: [MatTabGroup, MatTab, CharactersTab, SettingsTab, GeneralTab],
+  imports: [MatTabGroup, MatTab, CharactersTab, SettingsTab, GeneralTab, EquipmentTab],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
