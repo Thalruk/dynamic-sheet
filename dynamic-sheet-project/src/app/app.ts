@@ -1,10 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, WritableSignal } from '@angular/core';
 import { CharacterService } from './core/services/character.service';
 import { Character } from './core/models/character.model';
 import { MatTabGroup, MatTab } from '@angular/material/tabs';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatSelect, MatOption } from '@angular/material/select';
+
+export type ThemeMode = 'system' | 'dark' | 'light';
+
 @Component({
   selector: 'app-root',
-  imports: [MatTabGroup, MatTab],
+  imports: [MatTabGroup, MatTab, MatFormField, MatLabel, MatSelect, MatOption],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -12,6 +17,20 @@ export class App {
   protected readonly title = signal('Dynamic RPG Sheet');
 
   characterService = inject(CharacterService);
+
+  public themeMode: WritableSignal<ThemeMode> = signal('dark');
+  public selectedTabIndex: WritableSignal<number> = signal(0);
+
+  constructor() {
+    effect(() => {
+      const mode = this.themeMode();
+      document.body.style.colorScheme = mode === 'system' ? 'dark light' : mode;
+    });
+  }
+
+  public setTheme(mode: ThemeMode): void {
+    this.themeMode.set(mode);
+  }
 
   public createDefaultCharacter(): void {
     const defaultCharacter: Character = {
@@ -35,7 +54,7 @@ export class App {
       },
     };
     this.characterService.addCharacter(defaultCharacter);
-    this.characterService.selectCharacter(defaultCharacter.id);
+    this.onSelectCharacter(defaultCharacter.id);
   }
 
   public onDeleteCharacter(event: Event, characterId: string): void {
@@ -43,7 +62,8 @@ export class App {
     this.characterService.removeCharacter(characterId);
   }
 
-  public backToCharacterGridViewTab(): void {
-    this.characterService.selectCharacter(null);
+  public onSelectCharacter(characterId: string): void {
+    this.characterService.selectCharacter(characterId);
+    this.selectedTabIndex.set(1);
   }
 }

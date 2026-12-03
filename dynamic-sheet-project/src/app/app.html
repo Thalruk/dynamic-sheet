@@ -1,17 +1,17 @@
-<mat-tab-group>
+<mat-tab-group [(selectedIndex)]="selectedTabIndex">
   <mat-tab label="Characters">
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+    <div class="p-4 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
       <button
         type="button"
-        class="min-h-36 rounded-lg border-2 border-dashed flex items-center justify-center text-3xl cursor-pointer"
+        class="min-h-36 rounded-lg border-2 border-dashed flex items-center justify-center text-3xl cursor-pointer hover:opacity-80"
         (click)="createDefaultCharacter()"
       >
         +
       </button>
       @for (character of characterService.charactersList(); track character.id) {
         <div
-          class="relative min-h-36 rounded-lg border p-4 cursor-pointer"
-          (click)="characterService.selectCharacter(character.id)"
+          class="relative min-h-36 rounded-lg border p-4 cursor-pointer hover:opacity-90"
+          (click)="onSelectCharacter(character.id)"
         >
           <button
             type="button"
@@ -26,7 +26,25 @@
       }
     </div>
   </mat-tab>
-  <mat-tab label="General" [disabled]="!characterService.activeCharacter()"> </mat-tab>
-  <mat-tab label="Equipment" [disabled]="!characterService.activeCharacter()"> </mat-tab>
-  <mat-tab label="Effects" [disabled]="!characterService.activeCharacter()"> </mat-tab>
+  <mat-tab label="General" [disabled]="!characterService.activeCharacter()">
+    <div class="p-4">{{ characterService.activeCharacter()?.name }}</div>
+  </mat-tab>
+  <mat-tab label="Equipment" [disabled]="!characterService.activeCharacter()">
+    <div class="p-4">Equipment</div>
+  </mat-tab>
+  <mat-tab label="Effects" [disabled]="!characterService.activeCharacter()">
+    <div class="p-4">Effects</div>
+  </mat-tab>
+  <mat-tab label="Settings">
+    <div class="p-4">
+      <mat-form-field appearance="outline">
+        <mat-label>Theme</mat-label>
+        <mat-select [value]="themeMode()" (selectionChange)="setTheme($event.value)">
+          <mat-option value="system">System</mat-option>
+          <mat-option value="dark">Dark</mat-option>
+          <mat-option value="light">Light</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </mat-tab>
 </mat-tab-group>
