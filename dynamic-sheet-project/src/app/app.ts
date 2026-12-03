@@ -1,10 +1,10 @@
-import { Component, inject, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CharacterService } from './core/services/character.service';
 import { Character } from './core/models/character.model';
-
+import { MatTabGroup, MatTab } from '@angular/material/tabs';
 @Component({
   selector: 'app-root',
-  imports: [],
+  imports: [MatTabGroup, MatTab],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -12,8 +12,6 @@ export class App {
   protected readonly title = signal('Dynamic RPG Sheet');
 
   characterService = inject(CharacterService);
-
-  public tabs: WritableSignal<Tabs> = signal(Tabs.General);
 
   public createDefaultCharacter(): void {
     const defaultCharacter: Character = {
@@ -40,19 +38,12 @@ export class App {
     this.characterService.selectCharacter(defaultCharacter.id);
   }
 
-  public backToGeneralTab(): void {
-    this.tabs.set(Tabs.General);
-    this.characterService.selectCharacter(null);
-  }
-
   public onDeleteCharacter(event: Event, characterId: string): void {
     event.stopPropagation();
     this.characterService.removeCharacter(characterId);
   }
-}
 
-enum Tabs {
-  General = 'General',
-  Equipment = 'Equipment',
-  Effects = 'Effects',
+  public backToCharacterGridViewTab(): void {
+    this.characterService.selectCharacter(null);
+  }
 }
