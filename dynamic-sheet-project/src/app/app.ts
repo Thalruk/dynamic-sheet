@@ -1,16 +1,14 @@
 import { Component, effect, inject, signal, WritableSignal } from '@angular/core';
 import { CharacterService } from './core/services/character.service';
 import { Character } from './core/models/character.model';
+import { ThemeMode, toColorScheme } from './core/models/theme.model';
 import { MatTabGroup, MatTab } from '@angular/material/tabs';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatSelect, MatOption } from '@angular/material/select';
-import { CharacterModal } from './features/character-modal';
-
-export type ThemeMode = 'system' | 'dark' | 'light';
+import { CharacterModal } from './features/characters/components/character-modal';
+import { SettingsTab } from './features/settings/components/settings-tab/settings-tab';
 
 @Component({
   selector: 'app-root',
-  imports: [MatTabGroup, MatTab, MatFormField, MatLabel, MatSelect, MatOption, CharacterModal],
+  imports: [MatTabGroup, MatTab, CharacterModal, SettingsTab],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -24,8 +22,7 @@ export class App {
 
   constructor() {
     effect(() => {
-      const mode = this.themeMode();
-      document.body.style.colorScheme = mode === 'system' ? 'dark light' : mode;
+      document.body.style.colorScheme = toColorScheme(this.themeMode());
     });
   }
 
@@ -89,7 +86,6 @@ export class App {
     const isEditing = Boolean(this.modalCharacter());
 
     if (isEditing) {
-      // Zakładając metodę updateCharacter(character) w CharacterService
       this.characterService.updateCharacter(character);
     } else {
       this.characterService.addCharacter(character);

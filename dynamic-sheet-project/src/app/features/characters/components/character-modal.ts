@@ -1,5 +1,5 @@
 import { Component, effect, input, output, signal } from '@angular/core';
-import { Character } from '../core/models/character.model';
+import { Character } from '../../../core/models/character.model';
 
 type StatKey = keyof Character['stats'];
 

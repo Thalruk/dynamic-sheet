@@ -52,16 +52,7 @@
     <div class="p-4">Effects</div>
   </mat-tab>
   <mat-tab label="Settings">
-    <div class="p-4">
-      <mat-form-field appearance="outline">
-        <mat-label>Theme</mat-label>
-        <mat-select [value]="themeMode()" (selectionChange)="setTheme($event.value)">
-          <mat-option value="system">System</mat-option>
-          <mat-option value="dark">Dark</mat-option>
-          <mat-option value="light">Light</mat-option>
-        </mat-select>
-      </mat-form-field>
-    </div>
+    <app-settings-tab [themeMode]="themeMode()" (themeChange)="setTheme($event)" />
   </mat-tab>
 </mat-tab-group>
 @if (modalCharacter() !== undefined) {
