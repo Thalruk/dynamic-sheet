@@ -1,46 +1,6 @@
 <mat-tab-group [(selectedIndex)]="selectedTabIndex">
   <mat-tab label="Characters">
-    <div class="p-4 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-      <div class="min-h-36 rounded-lg border-2 border-dashed flex flex-col overflow-hidden">
-        <button
-          type="button"
-          class="flex-1 w-full flex items-center justify-center gap-1.5 text-lg font-medium cursor-pointer hover:opacity-80 border-b border-dashed"
-          (click)="openCreateModal()"
-        >
-          <span class="text-2xl leading-none">+</span>
-          <span>New</span>
-        </button>
-        <button
-          type="button"
-          class="flex-1 w-full flex items-center justify-center text-sm font-medium cursor-pointer hover:opacity-80"
-          (click)="onImportClick()"
-        >
-          Import Character
-        </button>
-      </div>
-      @for (character of characterService.charactersList(); track character.id) {
-        <div
-          class="relative min-h-36 rounded-lg border p-4 cursor-pointer hover:opacity-90"
-          (click)="onSelectCharacter(character.id)"
-        >
-          <button
-            type="button"
-            class="absolute top-2 right-2 w-6 h-6 flex items-center justify-center cursor-pointer border rounded border text-xs leading-none"
-            (click)="onDeleteCharacter($event, character.id)"
-          >
-            X
-          </button>
-          <button
-            type="button"
-            class="absolute bottom-2 right-2 text-xs px-2 py-0.5 rounded border cursor-pointer"
-            (click)="openEditModal($event, character)"
-          >
-            Edit
-          </button>
-          <div>{{ character.name }}</div>
-        </div>
-      }
-    </div>
+    <app-characters-tab (selectCharacter)="selectedTabIndex.set(1)" />
   </mat-tab>
   <mat-tab label="General" [disabled]="!characterService.activeCharacter()">
     <div class="p-4">{{ characterService.activeCharacter()?.name }}</div>
@@ -55,10 +15,3 @@
     <app-settings-tab [themeMode]="themeMode()" (themeChange)="setTheme($event)" />
   </mat-tab>
 </mat-tab-group>
-@if (modalCharacter() !== undefined) {
-  <app-character-modal
-    [character]="modalCharacter()"
-    (closed)="closeCharacterModal()"
-    (saved)="onCharacterSaved($event)"
-  />
-}

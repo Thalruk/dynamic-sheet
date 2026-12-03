@@ -1,24 +1,22 @@
 import { Component, effect, inject, signal, WritableSignal } from '@angular/core';
-import { CharacterService } from './core/services/character.service';
-import { Character } from './core/models/character.model';
+import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { ThemeMode, toColorScheme } from './core/models/theme.model';
-import { MatTabGroup, MatTab } from '@angular/material/tabs';
-import { CharacterModal } from './features/characters/components/character-modal';
+import { CharacterService } from './core/services/character.service';
+import { CharactersTab } from './features/characters/components/characters-tab/characters-tab';
 import { SettingsTab } from './features/settings/components/settings-tab/settings-tab';
 
 @Component({
   selector: 'app-root',
-  imports: [MatTabGroup, MatTab, CharacterModal, SettingsTab],
+  imports: [MatTabGroup, MatTab, CharactersTab, SettingsTab],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
   protected readonly title = signal('Dynamic RPG Sheet');
+  protected readonly characterService = inject(CharacterService);
 
-  characterService = inject(CharacterService);
-
-  public themeMode: WritableSignal<ThemeMode> = signal('dark');
-  public selectedTabIndex: WritableSignal<number> = signal(0);
+  public readonly themeMode: WritableSignal<ThemeMode> = signal('dark');
+  public readonly selectedTabIndex: WritableSignal<number> = signal(0);
 
   constructor() {
     effect(() => {
@@ -28,70 +26,5 @@ export class App {
 
   public setTheme(mode: ThemeMode): void {
     this.themeMode.set(mode);
-  }
-
-  public createDefaultCharacter(): void {
-    const defaultCharacter: Character = {
-      id: crypto.randomUUID(),
-      name: 'Default Character',
-      level: 1,
-      hitDice: 6,
-      hitPoints: {
-        maximum: 10,
-        current: 10,
-        temporary: 0,
-      },
-      armorClass: 10,
-      stats: {
-        strength: 10,
-        dexterity: 10,
-        constitution: 10,
-        wisdom: 10,
-        intelligence: 10,
-        charisma: 10,
-      },
-    };
-    this.characterService.addCharacter(defaultCharacter);
-    this.onSelectCharacter(defaultCharacter.id);
-  }
-
-  public onDeleteCharacter(event: Event, characterId: string): void {
-    event.stopPropagation();
-    this.characterService.removeCharacter(characterId);
-  }
-
-  public onSelectCharacter(characterId: string): void {
-    this.characterService.selectCharacter(characterId);
-    this.selectedTabIndex.set(1);
-  }
-
-  public onImportClick(): void {}
-
-  public readonly modalCharacter = signal<Character | null | undefined>(undefined);
-
-  public openCreateModal(): void {
-    this.modalCharacter.set(null);
-  }
-
-  public openEditModal(event: Event, character: Character): void {
-    event.stopPropagation();
-    this.modalCharacter.set(character);
-  }
-
-  public closeCharacterModal(): void {
-    this.modalCharacter.set(undefined);
-  }
-
-  public onCharacterSaved(character: Character): void {
-    const isEditing = Boolean(this.modalCharacter());
-
-    if (isEditing) {
-      this.characterService.updateCharacter(character);
-    } else {
-      this.characterService.addCharacter(character);
-      this.onSelectCharacter(character.id);
-    }
-
-    this.closeCharacterModal();
   }
 }
