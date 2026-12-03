@@ -33,12 +33,64 @@
           </h3>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             @for (ability of abilities(); track ability.key) {
-              <div class="rounded border p-3 flex flex-col items-center text-center gap-1">
+              <div
+                class="relative group rounded border p-3 flex flex-col items-center text-center gap-1 cursor-help hover:bg-white/5"
+                [class]="toneCardBorderClass(ability.modifierTone)"
+              >
                 <span class="text-xs uppercase tracking-wide opacity-75">{{ ability.label }}</span>
-                <span class="text-xl font-semibold">
+                <span class="text-xl font-semibold" [class]="toneTextClass(ability.modifierTone)">
                   {{ formatModifier(ability.modifier) }}
                 </span>
-                <span class="text-xs opacity-80">Score {{ ability.score }}</span>
+                <span
+                  class="text-xs opacity-80"
+                  [class]="toneTextClass(getAbilityTone(ability.scoreCalc.bonusDelta))"
+                >
+                  Score {{ ability.scoreCalc.total }}
+                </span>
+
+                <div
+                  class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-60 rounded-lg border p-3 text-left shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
+                >
+                  <div class="text-xs font-semibold mb-2">{{ ability.label }} Score Breakdown</div>
+
+                  <div class="flex flex-col gap-1 text-xs">
+                    @for (entry of ability.scoreCalc.breakdown; track entry.label) {
+                      <div class="flex items-center justify-between">
+                        <span class="opacity-80">{{ entry.label }}</span>
+                        <span
+                          class="font-mono"
+                          [class]="
+                            entry.kind === 'base'
+                              ? ''
+                              : entry.value > 0
+                                ? 'text-emerald-400'
+                                : entry.value < 0
+                                  ? 'text-rose-400'
+                                  : ''
+                          "
+                        >
+                          {{ entry.kind === 'base' ? entry.value : formatModifier(entry.value) }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="mt-2 pt-2 border-t flex flex-col gap-1 text-xs">
+                    <div class="flex items-center justify-between font-semibold">
+                      <span>Total Score</span>
+                      <span
+                        class="font-mono"
+                        [class]="toneTextClass(getAbilityTone(ability.scoreCalc.bonusDelta))"
+                      >
+                        {{ ability.scoreCalc.total }}
+                      </span>
+                    </div>
+                    <div class="flex items-center justify-between opacity-85">
+                      <span>Modifier</span>
+                      <span class="font-mono">{{ formatModifier(ability.modifier) }}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             }
           </div>
@@ -61,15 +113,54 @@
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
             Saving Throws
           </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y sm:divide-y-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
             @for (ability of abilities(); track ability.key) {
               <div
-                class="py-2 flex items-center justify-between text-sm border-b last:border-b-0 sm:border-b"
+                class="relative group py-2 px-2 rounded flex items-center justify-between text-sm border-b cursor-help hover:bg-white/5"
+                [class]="toneCardBorderClass(ability.savingThrowTone)"
               >
                 <span>{{ ability.label }}</span>
-                <span class="font-mono font-medium">
-                  {{ formatModifier(ability.savingThrow) }}
+                <span
+                  class="font-mono font-medium"
+                  [class]="toneTextClass(ability.savingThrowTone)"
+                >
+                  {{ formatModifier(ability.savingThrow.total) }}
                 </span>
+
+                <div
+                  class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-60 rounded-lg border p-3 shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
+                >
+                  <div class="text-xs font-semibold mb-2">{{ ability.label }} Saving Throw</div>
+
+                  <div class="flex flex-col gap-1 text-xs">
+                    @for (entry of ability.savingThrow.breakdown; track entry.label) {
+                      <div class="flex items-center justify-between">
+                        <span class="opacity-80">{{ entry.label }}</span>
+                        <span
+                          class="font-mono"
+                          [class]="
+                            entry.kind === 'base'
+                              ? ''
+                              : entry.value > 0
+                                ? 'text-emerald-400'
+                                : entry.value < 0
+                                  ? 'text-rose-400'
+                                  : ''
+                          "
+                        >
+                          {{ entry.kind === 'base' ? entry.value : formatModifier(entry.value) }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+
+                  <div
+                    class="mt-2 pt-2 border-t flex items-center justify-between text-xs font-semibold"
+                  >
+                    <span>Roll</span>
+                    <span class="font-mono">{{ ability.savingThrow.rollExpression }}</span>
+                  </div>
+                </div>
               </div>
             }
           </div>
