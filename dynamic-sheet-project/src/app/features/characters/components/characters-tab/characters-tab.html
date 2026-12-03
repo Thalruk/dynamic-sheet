@@ -25,6 +25,7 @@
     >
       <button
         type="button"
+        [attr.aria-label]="'Delete ' + character.name"
         class="absolute top-2 right-2 w-6 h-6 flex items-center justify-center cursor-pointer border rounded-none text-xs leading-none"
         (click)="onDelete($event, character.id)"
       >
@@ -33,6 +34,7 @@
 
       <button
         type="button"
+        [attr.aria-label]="'Edit ' + character.name"
         class="absolute bottom-2 right-2 text-xs px-2 py-0.5 rounded border cursor-pointer"
         (click)="onEdit($event, character)"
       >
@@ -44,9 +46,9 @@
   }
 </div>
 
-@if (modalCharacter() !== undefined) {
+@if (modalState(); as state) {
   <app-character-modal
-    [character]="modalCharacter()"
+    [character]="state.mode === 'edit' ? state.character : null"
     (closed)="closeModal()"
     (saved)="onCharacterSaved($event)"
   />

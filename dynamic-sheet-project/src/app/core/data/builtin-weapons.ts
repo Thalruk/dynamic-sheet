@@ -7,7 +7,7 @@ import {
   WeaponProperty,
 } from '../models/item.model';
 
-export const BUILTIN_WEAPONS: ReadonlyArray<WeaponDefinition> = [
+export const BUILTIN_WEAPONS: readonly WeaponDefinition[] = [
   {
     id: 'fists',
     name: 'Fists (Unarmed Strike)',

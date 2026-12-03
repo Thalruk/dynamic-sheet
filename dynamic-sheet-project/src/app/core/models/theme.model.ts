@@ -1,8 +1,9 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
+export type CssColorScheme = 'dark light' | 'dark' | 'light';
 
 export interface ThemeOption {
-  value: ThemeMode;
-  label: string;
+  readonly value: ThemeMode;
+  readonly label: string;
 }
 
 export const THEME_OPTIONS: readonly ThemeOption[] = [
@@ -11,6 +12,6 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   { value: 'light', label: 'Light' },
 ];
 
-export function toColorScheme(mode: ThemeMode): 'dark light' | 'dark' | 'light' {
+export function toColorScheme(mode: ThemeMode): CssColorScheme {
   return mode === 'system' ? 'dark light' : mode;
 }

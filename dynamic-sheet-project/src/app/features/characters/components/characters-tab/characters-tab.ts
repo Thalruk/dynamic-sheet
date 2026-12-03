@@ -4,17 +4,18 @@ import { CharacterService } from '../../../../core/services/character.service';
 import { CharacterImportModal } from '../character-import-modal/character-import-modal';
 import { CharacterModal } from '../character-modal/character-modal';
 
+type CharacterModalState = { mode: 'create' } | { mode: 'edit'; character: Character } | null;
+
 @Component({
   selector: 'app-characters-tab',
   imports: [CharacterModal, CharacterImportModal],
-  templateUrl: 'characters-tab.html',
+  templateUrl: './characters-tab.html',
 })
 export class CharactersTab {
   protected readonly characterService = inject(CharacterService);
-
   public readonly selectCharacter = output<void>();
 
-  protected readonly modalCharacter = signal<Character | null | undefined>(undefined);
+  protected readonly modalState = signal<CharacterModalState>(null);
   protected readonly isImportModalOpen = signal(false);
 
   protected onSelect(characterId: string): void {
@@ -29,15 +30,15 @@ export class CharactersTab {
 
   protected onEdit(event: Event, character: Character): void {
     event.stopPropagation();
-    this.modalCharacter.set(character);
+    this.modalState.set({ mode: 'edit', character });
   }
 
   protected openCreateModal(): void {
-    this.modalCharacter.set(null);
+    this.modalState.set({ mode: 'create' });
   }
 
   protected closeModal(): void {
-    this.modalCharacter.set(undefined);
+    this.modalState.set(null);
   }
 
   protected openImportModal(): void {
@@ -49,10 +50,12 @@ export class CharactersTab {
   }
 
   protected onCharacterSaved(character: Character): void {
-    if (this.modalCharacter() === null) {
+    const currentModal = this.modalState();
+
+    if (currentModal?.mode === 'create') {
       this.characterService.addCharacter(character);
       this.onSelect(character.id);
-    } else {
+    } else if (currentModal?.mode === 'edit') {
       this.characterService.updateCharacter(character);
     }
 

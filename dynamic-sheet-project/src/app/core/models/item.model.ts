@@ -19,6 +19,8 @@ export enum AbilityKey {
   Charisma = 'CHARISMA',
 }
 
+export type MartialAbilityKey = AbilityKey.Strength | AbilityKey.Dexterity;
+
 export enum DamageType {
   Slashing = 'SLASHING',
   Piercing = 'PIERCING',
@@ -48,32 +50,40 @@ export enum WeaponProperty {
 }
 
 export interface WeaponDefinition {
-  id: string;
-  name: string;
-  category: ItemCategory.Weapon;
-  source: ItemSource;
-  damageDice: string;
-  damageType: DamageType;
-  primaryAbility: AbilityKey.Strength | AbilityKey.Dexterity;
-  properties: ReadonlyArray<WeaponProperty>;
-  versatileDamageDice?: string;
-  weight?: number;
+  readonly id: string;
+  readonly name: string;
+  readonly category: ItemCategory.Weapon;
+  readonly source: ItemSource;
+  readonly damageDice: string;
+  readonly damageType: DamageType;
+  readonly primaryAbility: MartialAbilityKey;
+  readonly properties: readonly WeaponProperty[];
+  readonly versatileDamageDice?: string;
+  readonly weight?: number;
 }
+
 export type AbilityModifiersMap = Record<AbilityKey, number>;
 
 export interface ResolvedWeaponAbility {
-  ability: AbilityKey.Strength | AbilityKey.Dexterity;
-  modifier: number;
-  isFinesseChoice: boolean;
+  readonly ability: MartialAbilityKey;
+  readonly modifier: number;
+  readonly isFinesseChoice: boolean;
+}
+
+export function hasWeaponProperty(
+  weapon: Pick<WeaponDefinition, 'properties'>,
+  property: WeaponProperty,
+): boolean {
+  return weapon.properties.includes(property);
 }
 
 export function resolveWeaponAbilityModifier(
   weapon: Pick<WeaponDefinition, 'primaryAbility' | 'properties'>,
   modifiers: AbilityModifiersMap,
 ): ResolvedWeaponAbility {
-  const hasFinesse = weapon.properties.includes(WeaponProperty.Finesse);
+  const isFinesse = hasWeaponProperty(weapon, WeaponProperty.Finesse);
 
-  if (!hasFinesse) {
+  if (!isFinesse) {
     return {
       ability: weapon.primaryAbility,
       modifier: modifiers[weapon.primaryAbility],
@@ -81,20 +91,14 @@ export function resolveWeaponAbilityModifier(
     };
   }
 
-  const strMod = modifiers[AbilityKey.Strength];
-  const dexMod = modifiers[AbilityKey.Dexterity];
-
-  if (dexMod > strMod) {
-    return {
-      ability: AbilityKey.Dexterity,
-      modifier: dexMod,
-      isFinesseChoice: true,
-    };
-  }
+  const strengthMod = modifiers[AbilityKey.Strength];
+  const dexterityMod = modifiers[AbilityKey.Dexterity];
+  const chosenAbility: MartialAbilityKey =
+    dexterityMod > strengthMod ? AbilityKey.Dexterity : AbilityKey.Strength;
 
   return {
-    ability: AbilityKey.Strength,
-    modifier: strMod,
+    ability: chosenAbility,
+    modifier: modifiers[chosenAbility],
     isFinesseChoice: true,
   };
 }

@@ -1,16 +1,20 @@
 <mat-tab-group preserveContent [(selectedIndex)]="selectedTabIndex">
   <mat-tab label="Characters">
-    <app-characters-tab (selectCharacter)="selectedTabIndex.set(1)" />
+    <app-characters-tab (selectCharacter)="openActiveCharacterTab()" />
   </mat-tab>
-  <mat-tab label="General" [disabled]="!characterService.activeCharacter()">
+
+  <mat-tab label="General" [disabled]="!hasActiveCharacter()">
     <app-general-tab />
   </mat-tab>
-  <mat-tab label="Equipment" [disabled]="!characterService.activeCharacter()">
+
+  <mat-tab label="Equipment" [disabled]="!hasActiveCharacter()">
     <app-equipment-tab />
   </mat-tab>
-  <mat-tab label="Effects" [disabled]="!characterService.activeCharacter()">
+
+  <mat-tab label="Effects" [disabled]="!hasActiveCharacter()">
     <div class="p-4">Effects</div>
   </mat-tab>
+
   <mat-tab label="Settings">
     <app-settings-tab [themeMode]="themeMode()" (themeChange)="setTheme($event)" />
   </mat-tab>

@@ -1,15 +1,28 @@
-import { computed, Service, Signal, signal, WritableSignal } from '@angular/core';
-import { Character, CharacterWeaponSets, WeaponSetSlots } from '../models/character.model';
+import { computed, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import {
+  Character,
+  CharacterWeaponSets,
+  createEmptyWeaponSets,
+  WeaponSetSlots,
+} from '../models/character.model';
 
-@Service()
+export type WeaponHand = 'left' | 'right';
+export type WeaponSetNumber = 1 | 2;
+
+@Injectable({ providedIn: 'root' })
 export class CharacterService {
-  private characters: WritableSignal<Character[]> = signal([]);
-  public readonly charactersList = this.characters.asReadonly();
-  private activeCharacterId: WritableSignal<string | null> = signal(null);
+  private readonly characters: WritableSignal<Character[]> = signal([]);
+  private readonly activeCharacterId: WritableSignal<string | null> = signal(null);
 
-  public activeCharacter: Signal<Character | null> = computed(() => {
-    const id = this.activeCharacterId();
-    return this.characters().find((character) => character.id === id) || null;
+  public readonly charactersList: Signal<Character[]> = this.characters.asReadonly();
+
+  public readonly activeCharacter: Signal<Character | null> = computed(() => {
+    const activeId = this.activeCharacterId();
+    if (!activeId) {
+      return null;
+    }
+
+    return this.characters().find((character) => character.id === activeId) ?? null;
   });
 
   public selectCharacter(id: string | null): void {
@@ -17,60 +30,64 @@ export class CharacterService {
   }
 
   public addCharacter(character: Character): void {
-    this.characters.update((currentCharacters) => [...currentCharacters, character]);
+    this.characters.update((current) => [...current, character]);
   }
 
   public removeCharacter(id: string): void {
-    this.characters.update((currentCharacters) =>
-      currentCharacters.filter((character) => character.id !== id),
-    );
+    this.characters.update((current) => current.filter((character) => character.id !== id));
+
     if (this.activeCharacterId() === id) {
       this.activeCharacterId.set(null);
     }
   }
 
   public updateCharacter(updatedCharacter: Character): void {
-    this.characters.update((currentCharacters) =>
-      currentCharacters.map((character) =>
+    this.characters.update((current) =>
+      current.map((character) =>
         character.id === updatedCharacter.id ? updatedCharacter : character,
       ),
     );
   }
+
   public setCharacterHandWeapon(
     characterId: string,
-    setNumber: 1 | 2,
-    hand: 'left' | 'right',
+    setNumber: WeaponSetNumber,
+    hand: WeaponHand,
     weaponId: string | null,
     isTwoHanded: boolean,
   ): void {
-    const target = this.characters().find((c) => c.id === characterId);
+    const target = this.characters().find((character) => character.id === characterId);
     if (!target) {
       return;
     }
 
-    const currentSets: CharacterWeaponSets = target.weaponSets ?? {
-      set1: { leftHandWeaponId: null, rightHandWeaponId: null },
-      set2: { leftHandWeaponId: null, rightHandWeaponId: null },
-    };
-
-    const targetKey = setNumber === 1 ? 'set1' : 'set2';
-    const currentSlots = currentSets[targetKey];
-
-    const nextSlots: WeaponSetSlots =
-      hand === 'left'
-        ? isTwoHanded
-          ? { leftHandWeaponId: weaponId, rightHandWeaponId: null }
-          : { ...currentSlots, leftHandWeaponId: weaponId }
-        : isTwoHanded
-          ? { leftHandWeaponId: null, rightHandWeaponId: weaponId }
-          : { ...currentSlots, rightHandWeaponId: weaponId };
+    const currentSets: CharacterWeaponSets = target.weaponSets ?? createEmptyWeaponSets();
+    const setKey = setNumber === 1 ? 'set1' : 'set2';
+    const nextSlots = this.computeNextWeaponSlots(currentSets[setKey], hand, weaponId, isTwoHanded);
 
     this.updateCharacter({
       ...target,
       weaponSets: {
         ...currentSets,
-        [targetKey]: nextSlots,
+        [setKey]: nextSlots,
       },
     });
+  }
+
+  private computeNextWeaponSlots(
+    currentSlots: WeaponSetSlots,
+    hand: WeaponHand,
+    weaponId: string | null,
+    isTwoHanded: boolean,
+  ): WeaponSetSlots {
+    if (isTwoHanded) {
+      return hand === 'left'
+        ? { leftHandWeaponId: weaponId, rightHandWeaponId: null }
+        : { leftHandWeaponId: null, rightHandWeaponId: weaponId };
+    }
+
+    return hand === 'left'
+      ? { ...currentSlots, leftHandWeaponId: weaponId }
+      : { ...currentSlots, rightHandWeaponId: weaponId };
   }
 }

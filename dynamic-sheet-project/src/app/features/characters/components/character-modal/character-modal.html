@@ -1,5 +1,8 @@
 <div
   class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="character-modal-title"
   (click)="onCancel()"
 >
   <div
@@ -7,11 +10,12 @@
     (click)="$event.stopPropagation()"
   >
     <div class="flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold">
-        {{ character() ? 'Edit Character' : 'Create Character' }}
+      <h2 id="character-modal-title" class="text-lg font-semibold">
+        {{ isEditing() ? 'Edit Character' : 'Create Character' }}
       </h2>
       <button
         type="button"
+        aria-label="Close character modal"
         class="px-2 py-1 rounded cursor-pointer hover:opacity-80"
         (click)="onCancel()"
       >
@@ -26,8 +30,8 @@
           id="char-name"
           type="text"
           class="px-3 py-2 rounded border bg-transparent"
-          [value]="name()"
-          (input)="name.set($any($event.target).value)"
+          [value]="form().name"
+          (input)="updateField('name', $any($event.target).value)"
         />
       </div>
 
@@ -39,8 +43,8 @@
             type="number"
             min="1"
             class="px-3 py-2 rounded border bg-transparent"
-            [value]="level()"
-            (input)="level.set(+$any($event.target).value)"
+            [value]="form().level"
+            (input)="updateNumberField('level', $any($event.target).value)"
           />
         </div>
 
@@ -52,8 +56,8 @@
             min="4"
             step="2"
             class="px-3 py-2 rounded border bg-transparent"
-            [value]="hitDice()"
-            (input)="hitDice.set(+$any($event.target).value)"
+            [value]="form().hitDice"
+            (input)="updateNumberField('hitDice', $any($event.target).value)"
           />
         </div>
 
@@ -64,8 +68,8 @@
             type="number"
             min="1"
             class="px-3 py-2 rounded border bg-transparent"
-            [value]="maxHp()"
-            (input)="maxHp.set(+$any($event.target).value)"
+            [value]="form().maxHp"
+            (input)="updateNumberField('maxHp', $any($event.target).value)"
           />
         </div>
 
@@ -76,8 +80,8 @@
             type="number"
             min="1"
             class="px-3 py-2 rounded border bg-transparent"
-            [value]="armorClass()"
-            (input)="armorClass.set(+$any($event.target).value)"
+            [value]="form().armorClass"
+            (input)="updateNumberField('armorClass', $any($event.target).value)"
           />
         </div>
       </div>
@@ -85,7 +89,7 @@
       <div>
         <div class="text-sm font-medium mb-2">Ability Scores</div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          @for (field of statFields; track field.key) {
+          @for (field of abilityFields; track field.key) {
             <div class="flex flex-col gap-1">
               <label [for]="'stat-' + field.key" class="text-xs uppercase opacity-80">
                 {{ field.label }}
@@ -94,7 +98,7 @@
                 [id]="'stat-' + field.key"
                 type="number"
                 class="px-3 py-1.5 rounded border bg-transparent"
-                [value]="stats()[field.key]"
+                [value]="form().stats[field.key]"
                 (input)="updateStat(field.key, $any($event.target).value)"
               />
             </div>
@@ -114,7 +118,7 @@
           type="submit"
           class="px-4 py-2 rounded border font-medium cursor-pointer hover:opacity-90"
         >
-          {{ character() ? 'Save' : 'Create' }}
+          {{ isEditing() ? 'Save' : 'Create' }}
         </button>
       </div>
     </form>

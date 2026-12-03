@@ -1,11 +1,41 @@
-import { Component, effect, input, output, signal } from '@angular/core';
-import { Character } from '../../../../core/models/character.model';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
+import {
+  ABILITY_FIELDS,
+  AbilityKey,
+  Character,
+  CharacterStats,
+  createDefaultStats,
+} from '../../../../core/models/character.model';
 
-type StatKey = keyof Character['stats'];
+interface CharacterFormState {
+  name: string;
+  level: number;
+  hitDice: number;
+  maxHp: number;
+  armorClass: number;
+  stats: CharacterStats;
+}
 
-interface StatField {
-  key: StatKey;
-  label: string;
+function createInitialFormState(character: Character | null | undefined): CharacterFormState {
+  if (!character) {
+    return {
+      name: 'New Character',
+      level: 1,
+      hitDice: 6,
+      maxHp: 10,
+      armorClass: 10,
+      stats: createDefaultStats(10),
+    };
+  }
+
+  return {
+    name: character.name,
+    level: character.level,
+    hitDice: character.hitDice,
+    maxHp: character.hitPoints.maximum,
+    armorClass: character.armorClass,
+    stats: { ...character.stats },
+  };
 }
 
 @Component({
@@ -18,64 +48,43 @@ export class CharacterModal {
   public readonly closed = output<void>();
   public readonly saved = output<Character>();
 
-  protected readonly statFields: StatField[] = [
-    { key: 'strength', label: 'Strength' },
-    { key: 'dexterity', label: 'Dexterity' },
-    { key: 'constitution', label: 'Constitution' },
-    { key: 'intelligence', label: 'Intelligence' },
-    { key: 'wisdom', label: 'Wisdom' },
-    { key: 'charisma', label: 'Charisma' },
-  ];
-
-  protected readonly name = signal('New Character');
-  protected readonly level = signal(1);
-  protected readonly hitDice = signal(6);
-  protected readonly maxHp = signal(10);
-  protected readonly armorClass = signal(10);
-
-  protected readonly stats = signal<Character['stats']>({
-    strength: 10,
-    dexterity: 10,
-    constitution: 10,
-    intelligence: 10,
-    wisdom: 10,
-    charisma: 10,
-  });
+  protected readonly abilityFields = ABILITY_FIELDS;
+  protected readonly isEditing = computed(() => Boolean(this.character()));
+  protected readonly form = signal<CharacterFormState>(createInitialFormState(null));
 
   constructor() {
     effect(() => {
-      const current = this.character();
-
-      if (current) {
-        this.name.set(current.name);
-        this.level.set(current.level);
-        this.hitDice.set(current.hitDice);
-        this.maxHp.set(current.hitPoints.maximum);
-        this.armorClass.set(current.armorClass);
-        this.stats.set({ ...current.stats });
-      } else {
-        this.name.set('New Character');
-        this.level.set(1);
-        this.hitDice.set(6);
-        this.maxHp.set(10);
-        this.armorClass.set(10);
-        this.stats.set({
-          strength: 10,
-          dexterity: 10,
-          constitution: 10,
-          intelligence: 10,
-          wisdom: 10,
-          charisma: 10,
-        });
-      }
+      this.form.set(createInitialFormState(this.character()));
     });
   }
 
-  protected updateStat(key: StatKey, rawValue: string): void {
-    const value = Number(rawValue) || 10;
-    this.stats.update((prev) => ({
-      ...prev,
-      [key]: value,
+  protected updateField<K extends keyof Omit<CharacterFormState, 'stats'>>(
+    field: K,
+    value: CharacterFormState[K],
+  ): void {
+    this.form.update((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  }
+
+  protected updateNumberField(
+    field: 'level' | 'hitDice' | 'maxHp' | 'armorClass',
+    rawValue: string,
+  ): void {
+    this.updateField(field, Number(rawValue));
+  }
+
+  protected updateStat(key: AbilityKey, rawValue: string): void {
+    const parsed = Number(rawValue);
+    const nextValue = Number.isFinite(parsed) ? parsed : 10;
+
+    this.form.update((current) => ({
+      ...current,
+      stats: {
+        ...current.stats,
+        [key]: nextValue,
+      },
     }));
   }
 
@@ -86,15 +95,20 @@ export class CharacterModal {
   protected onSubmit(event: Event): void {
     event.preventDefault();
 
+    const currentForm = this.form();
     const existing = this.character();
-    const cleanName = this.name().trim() || 'Unnamed Character';
-    const maxHp = Math.max(1, Number(this.maxHp()) || 1);
 
-    const result: Character = {
+    const cleanName = currentForm.name.trim() || 'Unnamed Character';
+    const level = Math.max(1, Math.trunc(currentForm.level) || 1);
+    const hitDice = Math.max(4, Math.trunc(currentForm.hitDice) || 6);
+    const maxHp = Math.max(1, Math.trunc(currentForm.maxHp) || 1);
+    const armorClass = Math.max(1, Math.trunc(currentForm.armorClass) || 10);
+
+    const savedCharacter: Character = {
       id: existing?.id ?? crypto.randomUUID(),
       name: cleanName,
-      level: Math.max(1, Number(this.level()) || 1),
-      hitDice: Math.max(4, Number(this.hitDice()) || 6),
+      level,
+      hitDice,
       hitPoints: existing
         ? {
             ...existing.hitPoints,
@@ -106,10 +120,10 @@ export class CharacterModal {
             current: maxHp,
             temporary: 0,
           },
-      armorClass: Math.max(1, Number(this.armorClass()) || 10),
-      stats: { ...this.stats() },
+      armorClass,
+      stats: { ...currentForm.stats },
     };
 
-    this.saved.emit(result);
+    this.saved.emit(savedCharacter);
   }
 }

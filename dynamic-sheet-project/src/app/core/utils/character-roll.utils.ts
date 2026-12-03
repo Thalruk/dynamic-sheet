@@ -1,7 +1,9 @@
+export type BreakdownKind = 'base' | 'bonus' | 'penalty';
+
 export interface BreakdownEntry {
   label: string;
   value: number;
-  kind?: 'base' | 'bonus' | 'penalty';
+  kind?: BreakdownKind;
 }
 
 export interface CalculatedScore {
@@ -30,24 +32,27 @@ export function formatD20Roll(modifier: number): string {
     return '1d20';
   }
 
-  return modifier > 0 ? `1d20 +${modifier}` : `1d20 ${modifier}`;
+  return modifier > 0 ? `1d20 + ${modifier}` : `1d20 - ${Math.abs(modifier)}`;
+}
+
+function sumBreakdown(entries: ReadonlyArray<BreakdownEntry>): number {
+  return entries.reduce((sum, entry) => sum + entry.value, 0);
 }
 
 export function buildAbilityScoreCalculation(
   baseScore: number,
-  extraEntries: BreakdownEntry[] = [],
+  extraEntries: ReadonlyArray<BreakdownEntry> = [],
 ): CalculatedScore {
   const breakdown: BreakdownEntry[] = [
     { label: 'Base Score', value: baseScore, kind: 'base' },
     ...extraEntries,
   ];
 
-  const total = breakdown.reduce((sum, entry) => sum + entry.value, 0);
-  const bonusDelta = total - baseScore;
+  const total = sumBreakdown(breakdown);
 
   return {
     total,
-    bonusDelta,
+    bonusDelta: total - baseScore,
     breakdown,
   };
 }
@@ -55,16 +60,15 @@ export function buildAbilityScoreCalculation(
 export function buildSavingThrowRoll(
   abilityLabel: string,
   abilityModifier: number,
-  extraEntries: BreakdownEntry[] = [],
+  extraEntries: ReadonlyArray<BreakdownEntry> = [],
 ): CalculatedRoll {
   const breakdown: BreakdownEntry[] = [
-    { label: 'Base', value: 0, kind: 'base' },
     { label: abilityLabel, value: abilityModifier, kind: 'base' },
     ...extraEntries,
   ];
 
-  const total = breakdown.reduce((sum, entry) => sum + entry.value, 0);
-  const bonusDelta = extraEntries.reduce((sum, entry) => sum + entry.value, 0);
+  const total = sumBreakdown(breakdown);
+  const bonusDelta = sumBreakdown(extraEntries);
 
   return {
     total,
