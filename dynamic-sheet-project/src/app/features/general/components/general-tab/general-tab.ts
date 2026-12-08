@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import {
   ABILITY_FIELDS,
@@ -82,19 +82,61 @@ function getDeltaTone(delta: number): DeltaTone {
   return 'neutral';
 }
 
+const NOTES_SAVE_DEBOUNCE_MS = 500;
+
 @Component({
   selector: 'app-general-tab',
   standalone: true,
   templateUrl: './general-tab.html',
 })
-export class GeneralTab {
+export class GeneralTab implements OnDestroy {
   protected readonly characterService = inject(CharacterService);
   protected readonly character = this.characterService.activeCharacter;
   protected readonly notes = signal('');
 
+  private syncedCharacterId: string | null = null;
+  private saveNotesTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
   private readonly weaponById = new Map<string, WeaponDefinition>(
     BUILTIN_WEAPONS.map((weapon) => [weapon.id, weapon]),
   );
+
+  constructor() {
+    effect(() => {
+      const current = this.character();
+      if (!current) {
+        this.clearPendingNotesSave();
+        this.syncedCharacterId = null;
+        this.notes.set('');
+        return;
+      }
+
+      if (this.syncedCharacterId !== current.id) {
+        this.clearPendingNotesSave();
+        this.syncedCharacterId = current.id;
+        this.notes.set(current.notes ?? '');
+      }
+    });
+  }
+
+  public ngOnDestroy(): void {
+    this.flushNotesSave();
+  }
+
+  protected onNotesInput(value: string): void {
+    this.notes.set(value);
+    this.scheduleNotesSave();
+  }
+
+  protected flushNotesSave(): void {
+    this.clearPendingNotesSave();
+    const targetId = this.syncedCharacterId ?? this.character()?.id ?? null;
+    if (!targetId) {
+      return;
+    }
+
+    this.characterService.updateCharacterNotes(targetId, this.notes());
+  }
 
   protected readonly abilities = computed<AbilityRow[]>(() => {
     const current = this.character();
@@ -173,6 +215,20 @@ export class GeneralTab {
 
   protected getAbilityTone(delta: number): DeltaTone {
     return getDeltaTone(delta);
+  }
+
+  private scheduleNotesSave(): void {
+    this.clearPendingNotesSave();
+    this.saveNotesTimeoutId = setTimeout(() => {
+      this.flushNotesSave();
+    }, NOTES_SAVE_DEBOUNCE_MS);
+  }
+
+  private clearPendingNotesSave(): void {
+    if (this.saveNotesTimeoutId !== null) {
+      clearTimeout(this.saveNotesTimeoutId);
+      this.saveNotesTimeoutId = null;
+    }
   }
 
   private buildSetPreview(

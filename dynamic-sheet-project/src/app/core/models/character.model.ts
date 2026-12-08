@@ -53,6 +53,7 @@ export interface Character {
   armorClass: number;
   stats: CharacterStats;
   weaponSets?: CharacterWeaponSets;
+  notes?: string;
 }
 
 export function createEmptyWeaponSets(): CharacterWeaponSets {

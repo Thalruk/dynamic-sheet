@@ -122,6 +122,8 @@ export class CharacterModal {
           },
       armorClass,
       stats: { ...currentForm.stats },
+      weaponSets: existing?.weaponSets,
+      notes: existing?.notes,
     };
 
     this.saved.emit(savedCharacter);

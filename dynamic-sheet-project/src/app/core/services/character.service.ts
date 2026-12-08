@@ -49,6 +49,18 @@ export class CharacterService {
     );
   }
 
+  public updateCharacterNotes(characterId: string, notes: string): void {
+    const target = this.characters().find((character) => character.id === characterId);
+    if (!target || target.notes === notes) {
+      return;
+    }
+
+    this.updateCharacter({
+      ...target,
+      notes,
+    });
+  }
+
   public setCharacterHandWeapon(
     characterId: string,
     setNumber: WeaponSetNumber,
@@ -89,5 +101,8 @@ export class CharacterService {
     return hand === 'left'
       ? { ...currentSlots, leftHandWeaponId: weaponId }
       : { ...currentSlots, rightHandWeaponId: weaponId };
+  }
+  public setCharacters(characters: Character[]): void {
+    this.characters.set(characters);
   }
 }
