@@ -40,7 +40,14 @@
       >
         Edit
       </button>
-
+      <button
+        type="button"
+        [attr.aria-label]="'Export ' + character.name"
+        class="absolute bottom-2 left-2 text-xs px-2 py-0.5 rounded border cursor-pointer"
+        (click)="onExport($event, character)"
+      >
+        Export
+      </button>
       <div>{{ character.name }}</div>
     </div>
   }
@@ -55,5 +62,8 @@
 }
 
 @if (isImportModalOpen()) {
-  <app-character-import-modal (closed)="closeImportModal()" />
+  <app-character-import-modal
+    (closed)="closeImportModal()"
+    (imported)="onCharacterImported($event)"
+  />
 }

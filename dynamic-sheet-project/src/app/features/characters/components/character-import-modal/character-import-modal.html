@@ -6,11 +6,11 @@
   (click)="onClose()"
 >
   <div
-    class="w-full max-w-lg rounded-lg border p-5 bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] shadow-xl"
+    class="w-full max-w-xl rounded-lg border p-5 bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] shadow-xl flex flex-col gap-4"
     (click)="$event.stopPropagation()"
   >
-    <div class="flex items-center justify-between mb-4">
-      <h2 id="import-character-title" class="text-lg font-semibold">Import Character</h2>
+    <div class="flex items-center justify-between">
+      <h2 id="import-character-title" class="text-lg font-semibold">Import Character (JSON)</h2>
       <button
         type="button"
         aria-label="Close import modal"
@@ -21,20 +21,68 @@
       </button>
     </div>
 
-    <div class="flex flex-col gap-4">
-      <p class="text-sm opacity-80">
-        Character import UI placeholder (file upload / JSON paste coming soon).
-      </p>
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="character-json-file"
+        class="text-xs font-medium uppercase tracking-wide opacity-80"
+      >
+        Load from .json file
+      </label>
+      <input
+        id="character-json-file"
+        type="file"
+        accept=".json,application/json"
+        class="text-sm file:mr-3 file:px-3 file:py-1.5 file:rounded file:border file:bg-transparent file:text-xs file:font-medium file:cursor-pointer"
+        (change)="onFileSelected($event)"
+      />
+    </div>
 
-      <div class="flex justify-end gap-2 mt-2">
-        <button
-          type="button"
-          class="px-4 py-2 rounded border cursor-pointer hover:opacity-80"
-          (click)="onClose()"
-        >
-          Close
-        </button>
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="character-json-paste"
+        class="text-xs font-medium uppercase tracking-wide opacity-80"
+      >
+        Or paste JSON
+      </label>
+      <textarea
+        id="character-json-paste"
+        rows="9"
+        class="w-full rounded border bg-transparent p-3 font-mono text-xs leading-relaxed focus:outline-none"
+        placeholder='{"name": "Hero", "level": 1, "hitDice": 8, "armorClass": 14, "stats": {...}}'
+        [value]="rawJson()"
+        (input)="onJsonInput($any($event.target).value)"
+      ></textarea>
+    </div>
+
+    @if (errorMessage(); as err) {
+      <div class="rounded border border-rose-500/50 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+        {{ err }}
       </div>
+    }
+
+    @if (previewCharacter(); as preview) {
+      <div class="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs">
+        Ready to import: <span class="font-semibold">{{ preview.name }}</span> (Level
+        {{ preview.level }}, AC {{ preview.armorClass }}, Max HP {{ preview.hitPoints.maximum }})
+      </div>
+    }
+
+    <div class="flex justify-end gap-2 mt-1">
+      <button
+        type="button"
+        class="px-4 py-2 rounded border cursor-pointer hover:opacity-80"
+        (click)="onClose()"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="px-4 py-2 rounded border font-medium cursor-pointer hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+        [disabled]="!previewCharacter()"
+        (click)="onImport()"
+      >
+        Import
+      </button>
     </div>
   </div>
 </div>

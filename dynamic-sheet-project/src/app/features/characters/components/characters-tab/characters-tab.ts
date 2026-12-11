@@ -1,6 +1,10 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { Character } from '../../../../core/models/character.model';
 import { CharacterService } from '../../../../core/services/character.service';
+import {
+  downloadJsonFile,
+  serializeCharacterJson,
+} from '../../../../core/utils/character-io.utils';
 import { CharacterImportModal } from '../character-import-modal/character-import-modal';
 import { CharacterModal } from '../character-modal/character-modal';
 
@@ -33,6 +37,16 @@ export class CharactersTab {
     this.modalState.set({ mode: 'edit', character });
   }
 
+  protected onExport(event: Event, character: Character): void {
+    event.stopPropagation();
+    const safeSlug =
+      character.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'character';
+    downloadJsonFile(`${safeSlug}.json`, serializeCharacterJson(character));
+  }
+
   protected openCreateModal(): void {
     this.modalState.set({ mode: 'create' });
   }
@@ -60,5 +74,10 @@ export class CharactersTab {
     }
 
     this.closeModal();
+  }
+
+  protected onCharacterImported(character: Character): void {
+    this.characterService.addCharacter(character);
+    this.closeImportModal();
   }
 }

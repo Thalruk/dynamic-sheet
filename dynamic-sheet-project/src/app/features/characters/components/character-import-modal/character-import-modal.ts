@@ -1,4 +1,6 @@
-import { Component, output } from '@angular/core';
+import { Component, output, signal } from '@angular/core';
+import { Character } from '../../../../core/models/character.model';
+import { parseSingleCharacterJson } from '../../../../core/utils/character-io.utils';
 
 @Component({
   selector: 'app-character-import-modal',
@@ -7,8 +9,67 @@ import { Component, output } from '@angular/core';
 })
 export class CharacterImportModal {
   public readonly closed = output<void>();
+  public readonly imported = output<Character>();
+
+  protected readonly rawJson = signal('');
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly previewCharacter = signal<Character | null>(null);
+
+  protected onJsonInput(value: string): void {
+    this.rawJson.set(value);
+    this.revalidate(value);
+  }
+
+  protected onFileSelected(event: Event): void {
+    const inputEl = event.target as HTMLInputElement | null;
+    const file = inputEl?.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      this.rawJson.set(text);
+      this.revalidate(text);
+    };
+    reader.onerror = () => {
+      this.previewCharacter.set(null);
+      this.errorMessage.set('Failed to read selected file.');
+    };
+    reader.readAsText(file);
+  }
+
+  protected onImport(): void {
+    const outcome = parseSingleCharacterJson(this.rawJson());
+    if (!outcome.ok || !outcome.data) {
+      this.previewCharacter.set(null);
+      this.errorMessage.set(outcome.error ?? 'Invalid character JSON.');
+      return;
+    }
+
+    this.errorMessage.set(null);
+    this.imported.emit(outcome.data);
+  }
 
   protected onClose(): void {
     this.closed.emit();
+  }
+
+  private revalidate(text: string): void {
+    if (!text.trim()) {
+      this.previewCharacter.set(null);
+      this.errorMessage.set(null);
+      return;
+    }
+
+    const outcome = parseSingleCharacterJson(text);
+    if (outcome.ok && outcome.data) {
+      this.errorMessage.set(null);
+      this.previewCharacter.set(outcome.data);
+    } else {
+      this.previewCharacter.set(null);
+      this.errorMessage.set(outcome.error ?? 'Invalid character JSON.');
+    }
   }
 }

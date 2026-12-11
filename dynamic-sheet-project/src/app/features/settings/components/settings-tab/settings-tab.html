@@ -1,10 +1,98 @@
-<div class="p-4">
-  <mat-form-field appearance="outline">
-    <mat-label>Theme</mat-label>
-    <mat-select [value]="themeMode()" (selectionChange)="onThemeSelectionChange($event)">
-      @for (option of themeOptions; track option.value) {
-        <mat-option [value]="option.value">{{ option.label }}</mat-option>
+<div class="mx-auto w-full max-w-4xl p-4 sm:p-6 flex flex-col gap-6">
+  <section class="rounded-lg border p-4 flex flex-col gap-3">
+    <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">Appearance</h3>
+
+    <mat-form-field appearance="outline" class="max-w-xs">
+      <mat-label>Theme</mat-label>
+      <mat-select [value]="themeMode()" (selectionChange)="onThemeSelectionChange($event)">
+        @for (option of themeOptions; track option.value) {
+          <mat-option [value]="option.value">{{ option.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </section>
+
+  <section class="rounded-lg border p-4 flex flex-col gap-4">
+    <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">
+      JSON Backup &amp; Restore
+    </h3>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        class="px-4 py-2 rounded border text-sm font-medium cursor-pointer hover:opacity-90"
+        (click)="onExportAll()"
+      >
+        Export All (JSON)
+      </button>
+
+      <label class="px-4 py-2 rounded border text-sm font-medium cursor-pointer hover:opacity-90">
+        <span>Import File (.json)</span>
+        <input
+          type="file"
+          accept=".json,application/json"
+          class="hidden"
+          (change)="onBackupFileSelected($event)"
+        />
+      </label>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="backup-json-textarea"
+        class="text-xs font-medium uppercase tracking-wide opacity-75"
+      >
+        Or paste full backup JSON
+      </label>
+      <textarea
+        id="backup-json-textarea"
+        rows="5"
+        class="w-full rounded border bg-transparent p-3 font-mono text-xs leading-relaxed focus:outline-none"
+        placeholder='{"version": 1, "characters": [...]}'
+        [value]="backupJsonText()"
+        (input)="backupJsonText.set($any($event.target).value)"
+      ></textarea>
+      <div class="flex justify-end">
+        <button
+          type="button"
+          class="px-3 py-1.5 rounded border text-xs font-medium cursor-pointer hover:opacity-90"
+          (click)="onImportBackupText()"
+        >
+          Restore from JSON Text
+        </button>
+      </div>
+    </div>
+
+    @if (backupError(); as err) {
+      <div class="rounded border border-rose-500/50 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+        {{ err }}
+      </div>
+    }
+
+    @if (backupNotice(); as notice) {
+      <div class="text-xs text-emerald-400">{{ notice }}</div>
+    }
+  </section>
+
+  <section class="rounded-lg border border-rose-500/40 p-4 flex flex-col gap-3">
+    <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-400">Danger Zone</h3>
+    <p class="text-sm opacity-75">
+      Remove all saved characters, weapon sets, and session notes from memory and browser
+      localStorage.
+    </p>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        class="px-4 py-2 rounded border border-rose-500/60 text-rose-300 text-sm font-medium cursor-pointer hover:bg-rose-500/10"
+        (click)="onClearAllData()"
+      >
+        Clear All Saved Data
+      </button>
+
+      @if (clearedNotice()) {
+        <span class="text-xs text-emerald-400">Local data cleared.</span>
       }
-    </mat-select>
-  </mat-form-field>
+    </div>
+  </section>
 </div>

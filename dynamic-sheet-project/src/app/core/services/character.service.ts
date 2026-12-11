@@ -1,4 +1,4 @@
-import { computed, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, Injectable, Service, Signal, signal, WritableSignal } from '@angular/core';
 import {
   Character,
   CharacterWeaponSets,
@@ -9,7 +9,7 @@ import {
 export type WeaponHand = 'left' | 'right';
 export type WeaponSetNumber = 1 | 2;
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class CharacterService {
   private readonly characters: WritableSignal<Character[]> = signal([]);
   private readonly activeCharacterId: WritableSignal<string | null> = signal(null);
