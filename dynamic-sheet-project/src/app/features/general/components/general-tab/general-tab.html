@@ -170,7 +170,7 @@
                                 <div class="flex items-center justify-between opacity-75">
                                   <span>Ability</span>
                                   <span>
-                                    {{ item.usedAbility }}
+                                    {{ item.attackAbility }}
                                     @if (item.isFinesseChoice) {
                                       <span> (Finesse)</span>
                                     }
@@ -179,7 +179,7 @@
                                 <div class="flex items-center justify-between opacity-75">
                                   <span>Ability mod</span>
                                   <span class="font-mono">{{
-                                    formatModifier(item.abilityModifier)
+                                    formatModifier(item.attackAbilityModifier)
                                   }}</span>
                                 </div>
                               </div>
@@ -195,13 +195,13 @@
                                   {{ item.damageExpression }}
                                 </div>
                                 <div class="flex items-center justify-between opacity-75">
-                                  <span>Type</span>
-                                  <span>{{ weapon.damageType }}</span>
+                                  <span>Ability</span>
+                                  <span>{{ item.damageAbility }}</span>
                                 </div>
                                 <div class="flex items-center justify-between opacity-75">
                                   <span>Ability mod</span>
                                   <span class="font-mono">{{
-                                    formatModifier(item.abilityModifier)
+                                    formatModifier(item.damageAbilityModifier)
                                   }}</span>
                                 </div>
                               </div>

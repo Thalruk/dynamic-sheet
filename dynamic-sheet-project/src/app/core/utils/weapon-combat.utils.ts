@@ -19,8 +19,10 @@ export interface EvaluatedWeaponAttack {
   weapon: WeaponDefinition | null;
   isUnarmed: boolean;
   gripMode: WeaponGripMode;
-  usedAbility: MartialAbilityKey;
-  abilityModifier: number;
+  attackAbility: MartialAbilityKey;
+  attackAbilityModifier: number;
+  damageAbility: MartialAbilityKey;
+  damageAbilityModifier: number;
   isFinesseChoice: boolean;
   attackBonusFormatted: string;
   attackRollExpression: string;
@@ -99,17 +101,26 @@ export function evaluateWeaponAttack(
     options?.preferVersatileTwoHanded ?? false,
   );
 
-  const attackBonusFormatted = formatSigned(resolvedAbility.modifier);
-  const attackRollExpression = formatD20Roll(resolvedAbility.modifier);
-  const damageExpression = formatDiceWithModifier(dice, resolvedAbility.modifier);
+  const attackAbility = resolvedAbility.ability;
+  const attackAbilityModifier = resolvedAbility.modifier;
+
+  // By default damage uses the same ability as attack, unless overridden later by a rule/effect.
+  const damageAbility = attackAbility;
+  const damageAbilityModifier = modifiers[damageAbility];
+
+  const attackBonusFormatted = formatSigned(attackAbilityModifier);
+  const attackRollExpression = formatD20Roll(attackAbilityModifier);
+  const damageExpression = formatDiceWithModifier(dice, damageAbilityModifier);
   const damageTypeSuffix = weapon.damageType ? ` ${weapon.damageType.toLowerCase()}` : '';
 
   return {
     weapon,
     isUnarmed: false,
     gripMode,
-    usedAbility: resolvedAbility.ability,
-    abilityModifier: resolvedAbility.modifier,
+    attackAbility,
+    attackAbilityModifier,
+    damageAbility,
+    damageAbilityModifier,
     isFinesseChoice: resolvedAbility.isFinesseChoice,
     attackBonusFormatted,
     attackRollExpression,
@@ -127,8 +138,10 @@ export function evaluateUnarmedStrike(modifiers: AbilityModifiersMap): Evaluated
     weapon: null,
     isUnarmed: true,
     gripMode: 'unarmed',
-    usedAbility: AbilityKey.Strength,
-    abilityModifier: strModifier,
+    attackAbility: AbilityKey.Strength,
+    attackAbilityModifier: strModifier,
+    damageAbility: AbilityKey.Strength,
+    damageAbilityModifier: strModifier,
     isFinesseChoice: false,
     attackBonusFormatted: formatSigned(strModifier),
     attackRollExpression: formatD20Roll(strModifier),
