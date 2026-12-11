@@ -81,32 +81,40 @@
               <div class="text-xs opacity-65">No weapons in this set.</div>
             } @else {
               <div class="flex flex-col gap-2">
-                @for (summary of setView.weaponSummaries; track summary.weapon.id + '-' + $index) {
-                  <div
-                    class="rounded border p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <div>
-                      <div class="font-medium text-sm">{{ summary.weapon.name }}</div>
-                      <div class="opacity-75">
-                        {{ summary.usedAbility }}
-                        @if (summary.isFinesseChoice) {
-                          <span>(Finesse)</span>
-                        }
-                        · {{ summary.weapon.damageType }}
+                @for (
+                  summary of setView.weaponSummaries;
+                  track (summary.weapon?.id ?? 'unarmed') + '-' + $index
+                ) {
+                  @if (summary.weapon; as weapon) {
+                    <div
+                      class="rounded border p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <div class="font-medium text-sm">{{ weapon.name }}</div>
+                        <div class="opacity-75">
+                          {{ summary.usedAbility }}
+                          @if (summary.isFinesseChoice) {
+                            <span>(Finesse)</span>
+                          }
+                          @if (summary.gripMode === 'versatile-two-handed') {
+                            <span>(2H Versatile)</span>
+                          }
+                          · {{ weapon.damageType }}
+                        </div>
                       </div>
-                    </div>
 
-                    <div class="flex items-center gap-3 font-mono">
-                      <div>
-                        <span class="opacity-70">Hit:</span>
-                        <span class="font-semibold ml-1">{{ summary.attackBonusFormatted }}</span>
-                      </div>
-                      <div>
-                        <span class="opacity-70">Dmg:</span>
-                        <span class="font-semibold ml-1">{{ summary.damageExpression }}</span>
+                      <div class="flex items-center gap-3 font-mono">
+                        <div>
+                          <span class="opacity-70">Hit:</span>
+                          <span class="font-semibold ml-1">{{ summary.attackBonusFormatted }}</span>
+                        </div>
+                        <div>
+                          <span class="opacity-70">Dmg:</span>
+                          <span class="font-semibold ml-1">{{ summary.damageExpression }}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  }
                 }
               </div>
             }

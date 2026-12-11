@@ -5,77 +5,30 @@ import {
   createEmptyWeaponSets,
   WeaponSetSlots,
 } from '../../../../core/models/character.model';
-import {
-  hasWeaponProperty,
-  resolveWeaponAbilityModifier,
-  WeaponDefinition,
-  WeaponProperty,
-} from '../../../../core/models/item.model';
+import { WeaponDefinition } from '../../../../core/models/item.model';
 import {
   CharacterService,
   WeaponHand,
   WeaponSetNumber,
 } from '../../../../core/services/character.service';
-import { computeAbilityModifiers, formatSigned } from '../../../../core/utils/character-roll.utils';
-import { AbilityModifiersMap, MartialAbilityKey } from '../../../../core/models/ability.model';
+import { computeAbilityModifiers } from '../../../../core/utils/character-roll.utils';
+import {
+  evaluateWeaponSet,
+  EvaluatedWeaponAttack,
+  isTwoHandedWeapon,
+} from '../../../../core/utils/weapon-combat.utils';
+import { AbilityModifiersMap } from '../../../../core/models/ability.model';
 
 export interface ResolvedHandSlot {
   weapon: WeaponDefinition | null;
   lockedByTwoHanded: boolean;
 }
 
-export interface WeaponAttackSummary {
-  weapon: WeaponDefinition;
-  usedAbility: MartialAbilityKey;
-  abilityModifier: number;
-  isFinesseChoice: boolean;
-  attackBonusFormatted: string;
-  damageExpression: string;
-}
-
 export interface ResolvedWeaponSetView {
   setNumber: WeaponSetNumber;
   leftHand: ResolvedHandSlot;
   rightHand: ResolvedHandSlot;
-  weaponSummaries: WeaponAttackSummary[];
-}
-
-function isTwoHanded(weapon: WeaponDefinition | null): boolean {
-  return weapon ? hasWeaponProperty(weapon, WeaponProperty.TwoHanded) : false;
-}
-
-function formatDamageRoll(dice: string, modifier: number): string {
-  if (!dice) {
-    return `${Math.max(0, 1 + modifier)}`;
-  }
-
-  if (modifier === 0) {
-    return dice;
-  }
-
-  return modifier > 0 ? `${dice} +${modifier}` : `${dice} ${modifier}`;
-}
-
-function collectSetWeapons(
-  leftWeapon: WeaponDefinition | null,
-  rightWeapon: WeaponDefinition | null,
-): WeaponDefinition[] {
-  if (leftWeapon && isTwoHanded(leftWeapon)) {
-    return [leftWeapon];
-  }
-
-  if (rightWeapon && isTwoHanded(rightWeapon)) {
-    return [rightWeapon];
-  }
-
-  const result: WeaponDefinition[] = [];
-  if (leftWeapon) {
-    result.push(leftWeapon);
-  }
-  if (rightWeapon) {
-    result.push(rightWeapon);
-  }
-  return result;
+  weaponSummaries: EvaluatedWeaponAttack[];
 }
 
 @Component({
@@ -122,7 +75,7 @@ export class EquipmentTab {
       setNumber,
       hand,
       weaponId,
-      isTwoHanded(selectedWeapon),
+      isTwoHandedWeapon(selectedWeapon),
     );
   }
 
@@ -137,8 +90,8 @@ export class EquipmentTab {
       ? (byId.get(slots.rightHandWeaponId) ?? null)
       : null;
 
-    const leftIsTwoHanded = isTwoHanded(leftWeapon);
-    const rightIsTwoHanded = isTwoHanded(rightWeapon);
+    const leftIsTwoHanded = isTwoHandedWeapon(leftWeapon);
+    const rightIsTwoHanded = isTwoHandedWeapon(rightWeapon);
 
     const leftHand: ResolvedHandSlot = {
       weapon: leftIsTwoHanded ? leftWeapon : rightIsTwoHanded ? rightWeapon : leftWeapon,
@@ -150,20 +103,10 @@ export class EquipmentTab {
       lockedByTwoHanded: leftIsTwoHanded && !rightIsTwoHanded,
     };
 
-    const weaponSummaries: WeaponAttackSummary[] = collectSetWeapons(leftWeapon, rightWeapon).map(
-      (weapon) => {
-        const resolvedAbility = resolveWeaponAbilityModifier(weapon, modifiers);
-        const mod = resolvedAbility.modifier;
-
-        return {
-          weapon,
-          usedAbility: resolvedAbility.ability,
-          abilityModifier: mod,
-          isFinesseChoice: resolvedAbility.isFinesseChoice,
-          attackBonusFormatted: formatSigned(mod),
-          damageExpression: formatDamageRoll(weapon.damageDice, mod),
-        };
-      },
+    const evaluatedSet = evaluateWeaponSet(setNumber, slots, modifiers, byId);
+    const weaponSummaries = evaluatedSet.attacks.filter(
+      (attack): attack is EvaluatedWeaponAttack & { weapon: WeaponDefinition } =>
+        attack.weapon !== null,
     );
 
     return {
