@@ -96,3 +96,13 @@
     </div>
   </section>
 </div>
+@if (isClearConfirmOpen()) {
+  <app-confirm-modal
+    title="Clear All Saved Data"
+    message="This will permanently delete all characters, weapon sets, and session notes from memory and localStorage."
+    confirmLabel="Clear Everything"
+    [destructive]="true"
+    (confirmed)="confirmClearAllData()"
+    (cancelled)="cancelClearAllData()"
+  />
+}

@@ -9,11 +9,12 @@ import {
   parseCharactersBackupJson,
   serializeCharactersBackupJson,
 } from '../../../../core/utils/character-io.utils';
+import { ConfirmModal } from '../../../confirm-modal/confirm-modal';
 
 @Component({
   selector: 'app-settings-tab',
   standalone: true,
-  imports: [MatFormField, MatLabel, MatSelect, MatOption],
+  imports: [MatFormField, MatLabel, MatSelect, MatOption, ConfirmModal],
   templateUrl: './settings-tab.html',
 })
 export class SettingsTab {
@@ -70,6 +71,24 @@ export class SettingsTab {
 
   protected onClearAllData(): void {
     this.storageService.clearAllData();
+    this.clearedNotice.set(true);
+    this.backupNotice.set(null);
+    this.backupError.set(null);
+  }
+
+  protected readonly isClearConfirmOpen = signal(false);
+
+  protected requestClearAllData(): void {
+    this.isClearConfirmOpen.set(true);
+  }
+
+  protected cancelClearAllData(): void {
+    this.isClearConfirmOpen.set(false);
+  }
+
+  protected confirmClearAllData(): void {
+    this.storageService.clearAllData();
+    this.isClearConfirmOpen.set(false);
     this.clearedNotice.set(true);
     this.backupNotice.set(null);
     this.backupError.set(null);

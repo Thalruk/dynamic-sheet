@@ -1,4 +1,13 @@
-import { Component, computed, effect, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  HostListener,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {
   ABILITY_FIELDS,
   Character,
@@ -6,6 +15,7 @@ import {
   createDefaultStats,
 } from '../../../../core/models/character.model';
 import { AbilityKey } from '../../../../core/models/ability.model';
+import { ModalStateService } from '../../../../core/services/modal-state.service';
 
 interface CharacterFormState {
   name: string;
@@ -127,5 +137,21 @@ export class CharacterModal {
     };
 
     this.saved.emit(savedCharacter);
+  }
+
+  private readonly modalStateService = inject(ModalStateService);
+
+  public ngOnInit(): void {
+    this.modalStateService.registerModalOpen();
+  }
+
+  public ngOnDestroy(): void {
+    this.modalStateService.registerModalClose();
+  }
+
+  @HostListener('window:keydown.escape', ['$event'])
+  protected onEscapeKey(event: Event): void {
+    event.preventDefault();
+    this.onCancel();
   }
 }

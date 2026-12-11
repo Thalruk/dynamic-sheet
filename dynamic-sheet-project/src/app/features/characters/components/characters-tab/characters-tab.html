@@ -27,7 +27,7 @@
         type="button"
         [attr.aria-label]="'Delete ' + character.name"
         class="absolute top-2 right-2 w-6 h-6 flex items-center justify-center cursor-pointer border rounded-none text-xs leading-none"
-        (click)="onDelete($event, character.id)"
+        (click)="onDelete($event, character)"
       >
         X
       </button>
@@ -65,5 +65,15 @@
   <app-character-import-modal
     (closed)="closeImportModal()"
     (imported)="onCharacterImported($event)"
+  />
+}
+@if (pendingDeleteCharacter(); as target) {
+  <app-confirm-modal
+    title="Delete Character"
+    [message]="'Are you sure you want to delete ' + target.name + '? This action cannot be undone.'"
+    confirmLabel="Delete"
+    [destructive]="true"
+    (confirmed)="confirmDeleteCharacter()"
+    (cancelled)="cancelDeleteCharacter()"
   />
 }

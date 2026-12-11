@@ -1,6 +1,7 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, HostListener, inject, output, signal } from '@angular/core';
 import { Character } from '../../../../core/models/character.model';
 import { parseSingleCharacterJson } from '../../../../core/utils/character-io.utils';
+import { ModalStateService } from '../../../../core/services/modal-state.service';
 
 @Component({
   selector: 'app-character-import-modal',
@@ -52,7 +53,7 @@ export class CharacterImportModal {
     this.imported.emit(outcome.data);
   }
 
-  protected onClose(): void {
+  protected onCancel(): void {
     this.closed.emit();
   }
 
@@ -71,5 +72,21 @@ export class CharacterImportModal {
       this.previewCharacter.set(null);
       this.errorMessage.set(outcome.error ?? 'Invalid character JSON.');
     }
+  }
+
+  private readonly modalStateService = inject(ModalStateService);
+
+  public ngOnInit(): void {
+    this.modalStateService.registerModalOpen();
+  }
+
+  public ngOnDestroy(): void {
+    this.modalStateService.registerModalClose();
+  }
+
+  @HostListener('window:keydown.escape', ['$event'])
+  protected onEscapeKey(event: Event): void {
+    event.preventDefault();
+    this.onCancel();
   }
 }
