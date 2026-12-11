@@ -8,26 +8,6 @@ export interface AbilityFieldDefinition {
   readonly shortLabel: string;
 }
 
-export const ABILITY_FIELDS: readonly AbilityFieldDefinition[] = [
-  { key: AbilityKey.Strength, label: 'Strength', shortLabel: 'STR' },
-  { key: AbilityKey.Dexterity, label: 'Dexterity', shortLabel: 'DEX' },
-  { key: AbilityKey.Constitution, label: 'Constitution', shortLabel: 'CON' },
-  { key: AbilityKey.Intelligence, label: 'Intelligence', shortLabel: 'INT' },
-  { key: AbilityKey.Wisdom, label: 'Wisdom', shortLabel: 'WIS' },
-  { key: AbilityKey.Charisma, label: 'Charisma', shortLabel: 'CHA' },
-];
-
-export function createDefaultStats(baseValue = 10): CharacterStats {
-  return {
-    [AbilityKey.Strength]: baseValue,
-    [AbilityKey.Dexterity]: baseValue,
-    [AbilityKey.Constitution]: baseValue,
-    [AbilityKey.Intelligence]: baseValue,
-    [AbilityKey.Wisdom]: baseValue,
-    [AbilityKey.Charisma]: baseValue,
-  };
-}
-
 export interface WeaponSetSlots {
   leftHandWeaponId: string | null;
   rightHandWeaponId: string | null;
@@ -54,6 +34,26 @@ export interface Character {
   stats: CharacterStats;
   weaponSets?: CharacterWeaponSets;
   notes?: string;
+}
+
+export const ABILITY_FIELDS: readonly AbilityFieldDefinition[] = [
+  { key: AbilityKey.Strength, label: 'Strength', shortLabel: 'STR' },
+  { key: AbilityKey.Dexterity, label: 'Dexterity', shortLabel: 'DEX' },
+  { key: AbilityKey.Constitution, label: 'Constitution', shortLabel: 'CON' },
+  { key: AbilityKey.Intelligence, label: 'Intelligence', shortLabel: 'INT' },
+  { key: AbilityKey.Wisdom, label: 'Wisdom', shortLabel: 'WIS' },
+  { key: AbilityKey.Charisma, label: 'Charisma', shortLabel: 'CHA' },
+];
+
+export function createDefaultStats(baseValue = 10): CharacterStats {
+  return {
+    [AbilityKey.Strength]: baseValue,
+    [AbilityKey.Dexterity]: baseValue,
+    [AbilityKey.Constitution]: baseValue,
+    [AbilityKey.Intelligence]: baseValue,
+    [AbilityKey.Wisdom]: baseValue,
+    [AbilityKey.Charisma]: baseValue,
+  };
 }
 
 export function createEmptyWeaponSets(): CharacterWeaponSets {

@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
+import { AbilityModifiersMap } from '../../../../core/models/ability.model';
 import {
   CharacterWeaponSets,
   createEmptyWeaponSets,
@@ -13,11 +14,10 @@ import {
 } from '../../../../core/services/character.service';
 import { computeAbilityModifiers } from '../../../../core/utils/character-roll.utils';
 import {
-  evaluateWeaponSet,
   EvaluatedWeaponAttack,
+  evaluateWeaponSet,
   isTwoHandedWeapon,
 } from '../../../../core/utils/weapon-combat.utils';
-import { AbilityModifiersMap } from '../../../../core/models/ability.model';
 
 export interface ResolvedHandSlot {
   weapon: WeaponDefinition | null;
@@ -41,9 +41,9 @@ export class EquipmentTab {
   protected readonly character = this.characterService.activeCharacter;
   protected readonly weapons: readonly WeaponDefinition[] = BUILTIN_WEAPONS;
 
-  private readonly weaponById = computed(() => {
-    return new Map<string, WeaponDefinition>(this.weapons.map((weapon) => [weapon.id, weapon]));
-  });
+  private readonly weaponById = computed(
+    () => new Map<string, WeaponDefinition>(this.weapons.map((weapon) => [weapon.id, weapon])),
+  );
 
   private readonly abilityModifiers = computed<AbilityModifiersMap | null>(() => {
     const currentChar = this.character();

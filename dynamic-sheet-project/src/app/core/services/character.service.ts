@@ -1,4 +1,4 @@
-import { computed, Injectable, Service, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, Service, Signal, signal, WritableSignal } from '@angular/core';
 import {
   Character,
   CharacterWeaponSets,
@@ -8,6 +8,7 @@ import {
 
 export type WeaponHand = 'left' | 'right';
 export type WeaponSetNumber = 1 | 2;
+export type WeaponSetKey = 'set1' | 'set2';
 
 @Service()
 export class CharacterService {
@@ -27,6 +28,10 @@ export class CharacterService {
 
   public selectCharacter(id: string | null): void {
     this.activeCharacterId.set(id);
+  }
+
+  public setCharacters(characters: Character[]): void {
+    this.characters.set(characters);
   }
 
   public addCharacter(character: Character): void {
@@ -50,7 +55,7 @@ export class CharacterService {
   }
 
   public updateCharacterNotes(characterId: string, notes: string): void {
-    const target = this.characters().find((character) => character.id === characterId);
+    const target = this.findCharacterById(characterId);
     if (!target || target.notes === notes) {
       return;
     }
@@ -68,13 +73,13 @@ export class CharacterService {
     weaponId: string | null,
     isTwoHanded: boolean,
   ): void {
-    const target = this.characters().find((character) => character.id === characterId);
+    const target = this.findCharacterById(characterId);
     if (!target) {
       return;
     }
 
     const currentSets: CharacterWeaponSets = target.weaponSets ?? createEmptyWeaponSets();
-    const setKey = setNumber === 1 ? 'set1' : 'set2';
+    const setKey: WeaponSetKey = setNumber === 1 ? 'set1' : 'set2';
     const nextSlots = this.computeNextWeaponSlots(currentSets[setKey], hand, weaponId, isTwoHanded);
 
     this.updateCharacter({
@@ -84,6 +89,10 @@ export class CharacterService {
         [setKey]: nextSlots,
       },
     });
+  }
+
+  private findCharacterById(characterId: string): Character | undefined {
+    return this.characters().find((character) => character.id === characterId);
   }
 
   private computeNextWeaponSlots(
@@ -101,8 +110,5 @@ export class CharacterService {
     return hand === 'left'
       ? { ...currentSlots, leftHandWeaponId: weaponId }
       : { ...currentSlots, rightHandWeaponId: weaponId };
-  }
-  public setCharacters(characters: Character[]): void {
-    this.characters.set(characters);
   }
 }

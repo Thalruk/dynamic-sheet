@@ -70,9 +70,7 @@ export function resolveWeaponAbilityModifier(
   weapon: Pick<WeaponDefinition, 'primaryAbility' | 'properties'>,
   modifiers: AbilityModifiersMap,
 ): ResolvedWeaponAbility {
-  const isFinesse = hasWeaponProperty(weapon, WeaponProperty.Finesse);
-
-  if (!isFinesse) {
+  if (!hasWeaponProperty(weapon, WeaponProperty.Finesse)) {
     return {
       ability: weapon.primaryAbility,
       modifier: modifiers[weapon.primaryAbility],
@@ -80,10 +78,10 @@ export function resolveWeaponAbilityModifier(
     };
   }
 
-  const strengthMod = modifiers[AbilityKey.Strength];
-  const dexterityMod = modifiers[AbilityKey.Dexterity];
   const chosenAbility: MartialAbilityKey =
-    dexterityMod > strengthMod ? AbilityKey.Dexterity : AbilityKey.Strength;
+    modifiers[AbilityKey.Dexterity] > modifiers[AbilityKey.Strength]
+      ? AbilityKey.Dexterity
+      : AbilityKey.Strength;
 
   return {
     ability: chosenAbility,

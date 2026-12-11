@@ -34,20 +34,22 @@
 
       <button
         type="button"
-        [attr.aria-label]="'Edit ' + character.name"
-        class="absolute bottom-2 right-2 text-xs px-2 py-0.5 rounded border cursor-pointer"
-        (click)="onEdit($event, character)"
-      >
-        Edit
-      </button>
-      <button
-        type="button"
         [attr.aria-label]="'Export ' + character.name"
         class="absolute bottom-2 left-2 text-xs px-2 py-0.5 rounded border cursor-pointer"
         (click)="onExport($event, character)"
       >
         Export
       </button>
+
+      <button
+        type="button"
+        [attr.aria-label]="'Edit ' + character.name"
+        class="absolute bottom-2 right-2 text-xs px-2 py-0.5 rounded border cursor-pointer"
+        (click)="onEdit($event, character)"
+      >
+        Edit
+      </button>
+
       <div>{{ character.name }}</div>
     </div>
   }
@@ -67,6 +69,7 @@
     (imported)="onCharacterImported($event)"
   />
 }
+
 @if (pendingDeleteCharacter(); as target) {
   <app-confirm-modal
     title="Delete Character"

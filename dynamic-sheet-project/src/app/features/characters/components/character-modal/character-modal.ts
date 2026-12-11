@@ -5,16 +5,18 @@ import {
   HostListener,
   inject,
   input,
+  OnDestroy,
+  OnInit,
   output,
   signal,
 } from '@angular/core';
+import { AbilityKey } from '../../../../core/models/ability.model';
 import {
   ABILITY_FIELDS,
   Character,
   CharacterStats,
   createDefaultStats,
 } from '../../../../core/models/character.model';
-import { AbilityKey } from '../../../../core/models/ability.model';
 import { ModalStateService } from '../../../../core/services/modal-state.service';
 
 interface CharacterFormState {
@@ -53,7 +55,7 @@ function createInitialFormState(character: Character | null | undefined): Charac
   standalone: true,
   templateUrl: './character-modal.html',
 })
-export class CharacterModal {
+export class CharacterModal implements OnInit, OnDestroy {
   public readonly character = input<Character | null | undefined>(null);
   public readonly closed = output<void>();
   public readonly saved = output<Character>();
@@ -62,10 +64,26 @@ export class CharacterModal {
   protected readonly isEditing = computed(() => Boolean(this.character()));
   protected readonly form = signal<CharacterFormState>(createInitialFormState(null));
 
+  private readonly modalStateService = inject(ModalStateService);
+
   constructor() {
     effect(() => {
       this.form.set(createInitialFormState(this.character()));
     });
+  }
+
+  public ngOnInit(): void {
+    this.modalStateService.registerModalOpen();
+  }
+
+  public ngOnDestroy(): void {
+    this.modalStateService.registerModalClose();
+  }
+
+  @HostListener('window:keydown.escape', ['$event'])
+  protected onEscapeKey(event: Event): void {
+    event.preventDefault();
+    this.onCancel();
   }
 
   protected updateField<K extends keyof Omit<CharacterFormState, 'stats'>>(
@@ -137,21 +155,5 @@ export class CharacterModal {
     };
 
     this.saved.emit(savedCharacter);
-  }
-
-  private readonly modalStateService = inject(ModalStateService);
-
-  public ngOnInit(): void {
-    this.modalStateService.registerModalOpen();
-  }
-
-  public ngOnDestroy(): void {
-    this.modalStateService.registerModalClose();
-  }
-
-  @HostListener('window:keydown.escape', ['$event'])
-  protected onEscapeKey(event: Event): void {
-    event.preventDefault();
-    this.onCancel();
   }
 }

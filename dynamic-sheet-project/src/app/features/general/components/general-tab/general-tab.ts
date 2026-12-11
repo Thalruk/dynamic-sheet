@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
+import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 import { ABILITY_FIELDS } from '../../../../core/models/character.model';
 import { WeaponDefinition } from '../../../../core/models/item.model';
 import { CharacterService, WeaponSetNumber } from '../../../../core/services/character.service';
@@ -13,10 +14,9 @@ import {
   getAbilityModifier,
 } from '../../../../core/utils/character-roll.utils';
 import {
-  evaluateAllWeaponSets,
   EvaluatedWeaponAttack,
+  evaluateAllWeaponSets,
 } from '../../../../core/utils/weapon-combat.utils';
-import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 
 type DeltaTone = 'positive' | 'negative' | 'neutral';
 
@@ -36,6 +36,8 @@ interface WeaponSetPreview {
   attacks: EvaluatedWeaponAttack[];
 }
 
+const NOTES_SAVE_DEBOUNCE_MS = 500;
+
 function getDeltaTone(delta: number): DeltaTone {
   if (delta > 0) {
     return 'positive';
@@ -45,8 +47,6 @@ function getDeltaTone(delta: number): DeltaTone {
   }
   return 'neutral';
 }
-
-const NOTES_SAVE_DEBOUNCE_MS = 500;
 
 @Component({
   selector: 'app-general-tab',
@@ -85,21 +85,6 @@ export class GeneralTab implements OnDestroy {
 
   public ngOnDestroy(): void {
     this.flushNotesSave();
-  }
-
-  protected onNotesInput(value: string): void {
-    this.notes.set(value);
-    this.scheduleNotesSave();
-  }
-
-  protected flushNotesSave(): void {
-    this.clearPendingNotesSave();
-    const targetId = this.syncedCharacterId ?? this.character()?.id ?? null;
-    if (!targetId) {
-      return;
-    }
-
-    this.characterService.updateCharacterNotes(targetId, this.notes());
   }
 
   protected readonly abilities = computed<AbilityRow[]>(() => {
@@ -150,6 +135,21 @@ export class GeneralTab implements OnDestroy {
   );
 
   protected readonly hasAnyWeapon = computed<boolean>(() => this.activeWeaponSets().length > 0);
+
+  protected onNotesInput(value: string): void {
+    this.notes.set(value);
+    this.scheduleNotesSave();
+  }
+
+  protected flushNotesSave(): void {
+    this.clearPendingNotesSave();
+    const targetId = this.syncedCharacterId ?? this.character()?.id ?? null;
+    if (!targetId) {
+      return;
+    }
+
+    this.characterService.updateCharacterNotes(targetId, this.notes());
+  }
 
   protected formatModifier(value: number): string {
     return formatSigned(value);

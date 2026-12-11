@@ -13,30 +13,33 @@ export interface FullBackupPayload {
   readonly characters: Character[];
 }
 
-export function parseSingleCharacterJson(rawText: string): JsonParseOutcome<Character> {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseJsonText(rawText: string): JsonParseOutcome<unknown> {
   const trimmed = rawText.trim();
   if (!trimmed) {
     return { ok: false, error: 'JSON input is empty.' };
   }
 
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(trimmed);
+    return { ok: true, data: JSON.parse(trimmed) };
   } catch {
     return { ok: false, error: 'Invalid JSON syntax.' };
   }
+}
 
-  let candidate: unknown = parsed;
-  if (
-    typeof parsed === 'object' &&
-    parsed !== null &&
-    !Array.isArray(parsed) &&
-    'character' in parsed
-  ) {
-    candidate = (parsed as { character: unknown }).character;
+export function parseSingleCharacterJson(rawText: string): JsonParseOutcome<Character> {
+  const parsedOutcome = parseJsonText(rawText);
+  if (!parsedOutcome.ok) {
+    return { ok: false, error: parsedOutcome.error };
   }
 
+  const parsed = parsedOutcome.data;
+  const candidate = isPlainObject(parsed) && 'character' in parsed ? parsed['character'] : parsed;
   const normalized = normalizeCharacter(candidate);
+
   if (!normalized) {
     return { ok: false, error: 'JSON does not contain a valid character object.' };
   }
@@ -51,27 +54,14 @@ export function parseSingleCharacterJson(rawText: string): JsonParseOutcome<Char
 }
 
 export function parseCharactersBackupJson(rawText: string): JsonParseOutcome<Character[]> {
-  const trimmed = rawText.trim();
-  if (!trimmed) {
-    return { ok: false, error: 'JSON input is empty.' };
+  const parsedOutcome = parseJsonText(rawText);
+  if (!parsedOutcome.ok) {
+    return { ok: false, error: parsedOutcome.error };
   }
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch {
-    return { ok: false, error: 'Invalid JSON syntax.' };
-  }
-
-  let candidateArray: unknown = parsed;
-  if (
-    typeof parsed === 'object' &&
-    parsed !== null &&
-    !Array.isArray(parsed) &&
-    'characters' in parsed
-  ) {
-    candidateArray = (parsed as { characters: unknown }).characters;
-  }
+  const parsed = parsedOutcome.data;
+  const candidateArray =
+    isPlainObject(parsed) && 'characters' in parsed ? parsed['characters'] : parsed;
 
   if (!Array.isArray(candidateArray)) {
     return {
@@ -80,9 +70,9 @@ export function parseCharactersBackupJson(rawText: string): JsonParseOutcome<Cha
     };
   }
 
-  const normalized = normalizeCharacters(candidateArray).map((char) => ({
-    ...char,
-    id: char.id || crypto.randomUUID(),
+  const normalized = normalizeCharacters(candidateArray).map((character) => ({
+    ...character,
+    id: character.id || crypto.randomUUID(),
   }));
 
   return { ok: true, data: normalized };
@@ -98,6 +88,7 @@ export function serializeCharactersBackupJson(characters: Character[]): string {
     exportedAt: new Date().toISOString(),
     characters,
   };
+
   return JSON.stringify(payload, null, 2);
 }
 

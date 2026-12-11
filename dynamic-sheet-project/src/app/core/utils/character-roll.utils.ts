@@ -27,17 +27,6 @@ export function getAbilityModifier(score: number): number {
   return Math.floor((score - 10) / 2);
 }
 
-export function computeAbilityModifiers(stats: CharacterStats): AbilityModifiersMap {
-  return {
-    [AbilityKey.Strength]: getAbilityModifier(stats[AbilityKey.Strength]),
-    [AbilityKey.Dexterity]: getAbilityModifier(stats[AbilityKey.Dexterity]),
-    [AbilityKey.Constitution]: getAbilityModifier(stats[AbilityKey.Constitution]),
-    [AbilityKey.Intelligence]: getAbilityModifier(stats[AbilityKey.Intelligence]),
-    [AbilityKey.Wisdom]: getAbilityModifier(stats[AbilityKey.Wisdom]),
-    [AbilityKey.Charisma]: getAbilityModifier(stats[AbilityKey.Charisma]),
-  };
-}
-
 export function formatSigned(value: number): string {
   return value >= 0 ? `+${value}` : `${value}`;
 }
@@ -50,13 +39,24 @@ export function formatD20Roll(modifier: number): string {
   return modifier > 0 ? `1d20 + ${modifier}` : `1d20 - ${Math.abs(modifier)}`;
 }
 
-function sumBreakdown(entries: ReadonlyArray<BreakdownEntry>): number {
+export function computeAbilityModifiers(stats: CharacterStats): AbilityModifiersMap {
+  return {
+    [AbilityKey.Strength]: getAbilityModifier(stats[AbilityKey.Strength]),
+    [AbilityKey.Dexterity]: getAbilityModifier(stats[AbilityKey.Dexterity]),
+    [AbilityKey.Constitution]: getAbilityModifier(stats[AbilityKey.Constitution]),
+    [AbilityKey.Intelligence]: getAbilityModifier(stats[AbilityKey.Intelligence]),
+    [AbilityKey.Wisdom]: getAbilityModifier(stats[AbilityKey.Wisdom]),
+    [AbilityKey.Charisma]: getAbilityModifier(stats[AbilityKey.Charisma]),
+  };
+}
+
+function sumBreakdown(entries: readonly BreakdownEntry[]): number {
   return entries.reduce((sum, entry) => sum + entry.value, 0);
 }
 
 export function buildAbilityScoreCalculation(
   baseScore: number,
-  extraEntries: ReadonlyArray<BreakdownEntry> = [],
+  extraEntries: readonly BreakdownEntry[] = [],
 ): CalculatedScore {
   const breakdown: BreakdownEntry[] = [
     { label: 'Base Score', value: baseScore, kind: 'base' },
@@ -75,7 +75,7 @@ export function buildAbilityScoreCalculation(
 export function buildSavingThrowRoll(
   abilityLabel: string,
   abilityModifier: number,
-  extraEntries: ReadonlyArray<BreakdownEntry> = [],
+  extraEntries: readonly BreakdownEntry[] = [],
 ): CalculatedRoll {
   const breakdown: BreakdownEntry[] = [
     { label: abilityLabel, value: abilityModifier, kind: 'base' },

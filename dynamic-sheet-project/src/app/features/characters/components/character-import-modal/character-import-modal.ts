@@ -1,20 +1,36 @@
-import { Component, HostListener, inject, output, signal } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit, output, signal } from '@angular/core';
 import { Character } from '../../../../core/models/character.model';
-import { parseSingleCharacterJson } from '../../../../core/utils/character-io.utils';
 import { ModalStateService } from '../../../../core/services/modal-state.service';
+import { parseSingleCharacterJson } from '../../../../core/utils/character-io.utils';
 
 @Component({
   selector: 'app-character-import-modal',
   standalone: true,
   templateUrl: './character-import-modal.html',
 })
-export class CharacterImportModal {
+export class CharacterImportModal implements OnInit, OnDestroy {
   public readonly closed = output<void>();
   public readonly imported = output<Character>();
 
   protected readonly rawJson = signal('');
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly previewCharacter = signal<Character | null>(null);
+
+  private readonly modalStateService = inject(ModalStateService);
+
+  public ngOnInit(): void {
+    this.modalStateService.registerModalOpen();
+  }
+
+  public ngOnDestroy(): void {
+    this.modalStateService.registerModalClose();
+  }
+
+  @HostListener('window:keydown.escape', ['$event'])
+  protected onEscapeKey(event: Event): void {
+    event.preventDefault();
+    this.onCancel();
+  }
 
   protected onJsonInput(value: string): void {
     this.rawJson.set(value);
@@ -72,21 +88,5 @@ export class CharacterImportModal {
       this.previewCharacter.set(null);
       this.errorMessage.set(outcome.error ?? 'Invalid character JSON.');
     }
-  }
-
-  private readonly modalStateService = inject(ModalStateService);
-
-  public ngOnInit(): void {
-    this.modalStateService.registerModalOpen();
-  }
-
-  public ngOnDestroy(): void {
-    this.modalStateService.registerModalClose();
-  }
-
-  @HostListener('window:keydown.escape', ['$event'])
-  protected onEscapeKey(event: Event): void {
-    event.preventDefault();
-    this.onCancel();
   }
 }

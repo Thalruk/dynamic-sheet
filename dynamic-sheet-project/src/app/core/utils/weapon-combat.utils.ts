@@ -42,15 +42,15 @@ export interface EvaluateWeaponSetOptions {
 }
 
 export function isTwoHandedWeapon(weapon: WeaponDefinition | null | undefined): boolean {
-  return weapon ? hasWeaponProperty(weapon, WeaponProperty.TwoHanded) : false;
+  return Boolean(weapon && hasWeaponProperty(weapon, WeaponProperty.TwoHanded));
 }
 
 export function isVersatileWeapon(weapon: WeaponDefinition | null | undefined): boolean {
-  return weapon ? hasWeaponProperty(weapon, WeaponProperty.Versatile) : false;
+  return Boolean(weapon && hasWeaponProperty(weapon, WeaponProperty.Versatile));
 }
 
 export function isFinesseWeapon(weapon: WeaponDefinition | null | undefined): boolean {
-  return weapon ? hasWeaponProperty(weapon, WeaponProperty.Finesse) : false;
+  return Boolean(weapon && hasWeaponProperty(weapon, WeaponProperty.Finesse));
 }
 
 export function formatDiceWithModifier(dice: string, modifier: number): string {
@@ -64,6 +64,10 @@ export function formatDiceWithModifier(dice: string, modifier: number): string {
   }
 
   return modifier > 0 ? `${cleanDice} + ${modifier}` : `${cleanDice} - ${Math.abs(modifier)}`;
+}
+
+export function formatSignedValue(value: number): string {
+  return formatSigned(value);
 }
 
 export function resolveWeaponDamageDice(
@@ -167,14 +171,17 @@ export function evaluateWeaponSet(
 
   const attacks: EvaluatedWeaponAttack[] = [];
   const bothHandsFree = !leftWeapon && !rightWeapon;
-  const singleWeaponEquipped =
-    (Boolean(leftWeapon) && !rightWeapon) || (Boolean(rightWeapon) && !leftWeapon);
+  const singleWeaponEquipped = Boolean(leftWeapon) !== Boolean(rightWeapon);
   const preferVersatile = options?.preferVersatileTwoHanded ?? singleWeaponEquipped;
 
-  if (leftWeapon && isTwoHandedWeapon(leftWeapon)) {
-    attacks.push(evaluateWeaponAttack(leftWeapon, modifiers));
-  } else if (rightWeapon && isTwoHandedWeapon(rightWeapon)) {
-    attacks.push(evaluateWeaponAttack(rightWeapon, modifiers));
+  const twoHandedWeapon = isTwoHandedWeapon(leftWeapon)
+    ? leftWeapon
+    : isTwoHandedWeapon(rightWeapon)
+      ? rightWeapon
+      : null;
+
+  if (twoHandedWeapon) {
+    attacks.push(evaluateWeaponAttack(twoHandedWeapon, modifiers));
   } else {
     if (leftWeapon) {
       attacks.push(
@@ -183,6 +190,7 @@ export function evaluateWeaponSet(
         }),
       );
     }
+
     if (rightWeapon) {
       attacks.push(
         evaluateWeaponAttack(rightWeapon, modifiers, {
@@ -214,8 +222,4 @@ export function evaluateAllWeaponSets(
     evaluateWeaponSet(1, sets.set1, modifiers, weaponLookup, options),
     evaluateWeaponSet(2, sets.set2, modifiers, weaponLookup, options),
   ];
-}
-
-export function formatSignedValue(value: number): string {
-  return formatSigned(value);
 }

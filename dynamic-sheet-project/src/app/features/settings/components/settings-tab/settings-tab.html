@@ -85,7 +85,7 @@
       <button
         type="button"
         class="px-4 py-2 rounded border border-rose-500/60 text-rose-300 text-sm font-medium cursor-pointer hover:bg-rose-500/10"
-        (click)="onClearAllData()"
+        (click)="requestClearAllData()"
       >
         Clear All Saved Data
       </button>
@@ -96,6 +96,7 @@
     </div>
   </section>
 </div>
+
 @if (isClearConfirmOpen()) {
   <app-confirm-modal
     title="Clear All Saved Data"

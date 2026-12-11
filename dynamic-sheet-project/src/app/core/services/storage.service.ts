@@ -1,4 +1,4 @@
-import { effect, inject, Injectable, Service, signal } from '@angular/core';
+import { effect, inject, Service, signal } from '@angular/core';
 import { AbilityKey } from '../models/ability.model';
 import {
   ABILITY_FIELDS,
@@ -23,6 +23,7 @@ function normalizeFiniteInt(value: unknown, fallback: number, min?: number): num
   if (!Number.isFinite(num)) {
     return fallback;
   }
+
   const intVal = Math.trunc(num);
   return min !== undefined ? Math.max(min, intVal) : intVal;
 }
@@ -31,6 +32,7 @@ function normalizeNullableString(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
   }
+
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
@@ -59,6 +61,7 @@ function normalizeStats(raw: unknown): CharacterStats {
     const key: AbilityKey = field.key;
     nextStats[key] = normalizeFiniteInt(raw[key], defaults[key], 1);
   }
+
   return nextStats;
 }
 
@@ -126,6 +129,7 @@ export function normalizeCharacters(raw: unknown): Character[] {
       normalized.push(character);
     }
   }
+
   return normalized;
 }
 

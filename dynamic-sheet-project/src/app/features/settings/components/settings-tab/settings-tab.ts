@@ -29,6 +29,7 @@ export class SettingsTab {
   protected readonly backupNotice = signal<string | null>(null);
   protected readonly backupError = signal<string | null>(null);
   protected readonly backupJsonText = signal('');
+  protected readonly isClearConfirmOpen = signal(false);
 
   protected onThemeSelectionChange(event: MatSelectChange<ThemeMode>): void {
     this.themeChange.emit(event.value);
@@ -68,15 +69,6 @@ export class SettingsTab {
   protected onImportBackupText(): void {
     this.applyBackupJson(this.backupJsonText());
   }
-
-  protected onClearAllData(): void {
-    this.storageService.clearAllData();
-    this.clearedNotice.set(true);
-    this.backupNotice.set(null);
-    this.backupError.set(null);
-  }
-
-  protected readonly isClearConfirmOpen = signal(false);
 
   protected requestClearAllData(): void {
     this.isClearConfirmOpen.set(true);

@@ -31,6 +31,7 @@
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
             Ability Scores
           </h3>
+
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             @for (ability of abilities(); track ability.key) {
               <div
@@ -220,10 +221,12 @@
             </div>
           }
         </section>
+
         <section class="rounded-lg border p-4">
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
             Saving Throws
           </h3>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
             @for (ability of abilities(); track ability.key) {
               <div

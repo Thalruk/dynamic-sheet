@@ -10,12 +10,22 @@ import {
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { ThemeMode, toColorScheme } from './core/models/theme.model';
 import { CharacterService } from './core/services/character.service';
+import { ModalStateService } from './core/services/modal-state.service';
+import { StorageService } from './core/services/storage.service';
 import { CharactersTab } from './features/characters/components/characters-tab/characters-tab';
 import { EquipmentTab } from './features/equipment/components/equipment-tab/equipment-tab';
 import { GeneralTab } from './features/general/components/general-tab/general-tab';
 import { SettingsTab } from './features/settings/components/settings-tab/settings-tab';
-import { StorageService } from './core/services/storage.service';
-import { ModalStateService } from './core/services/modal-state.service';
+
+const TAB_INDEX_BY_DIGIT: Readonly<Record<string, number>> = {
+  '1': 0,
+  '2': 1,
+  '3': 2,
+  '4': 3,
+  '5': 4,
+};
+
+const ALWAYS_AVAILABLE_TAB_INDICES = new Set<number>([0, 4]);
 
 @Component({
   selector: 'app-root',
@@ -26,8 +36,10 @@ import { ModalStateService } from './core/services/modal-state.service';
 })
 export class App {
   protected readonly title = signal('Dynamic RPG Sheet');
+
   protected readonly characterService = inject(CharacterService);
   protected readonly storageService = inject(StorageService);
+  private readonly modalStateService = inject(ModalStateService);
 
   public readonly themeMode: WritableSignal<ThemeMode> = signal('dark');
   public readonly selectedTabIndex: WritableSignal<number> = signal(0);
@@ -49,16 +61,14 @@ export class App {
     this.selectedTabIndex.set(1);
   }
 
-  private readonly modalStateService = inject(ModalStateService);
-
   @HostListener('window:keydown', ['$event'])
   protected onWindowKeyDown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) {
       return;
     }
 
-    const tabIndex = this.mapDigitToTabIndex(event.key);
-    if (tabIndex === null) {
+    const tabIndex = TAB_INDEX_BY_DIGIT[event.key];
+    if (tabIndex === undefined) {
       return;
     }
 
@@ -78,29 +88,8 @@ export class App {
     this.selectedTabIndex.set(tabIndex);
   }
 
-  private mapDigitToTabIndex(key: string): number | null {
-    switch (key) {
-      case '1':
-        return 0;
-      case '2':
-        return 1;
-      case '3':
-        return 2;
-      case '4':
-        return 3;
-      case '5':
-        return 4;
-      default:
-        return null;
-    }
-  }
-
   private canSelectTab(index: number): boolean {
-    if (index === 0 || index === 4) {
-      return true;
-    }
-
-    return this.hasActiveCharacter();
+    return ALWAYS_AVAILABLE_TAB_INDICES.has(index) || this.hasActiveCharacter();
   }
 
   private isTypingOrFormControlFocused(target: EventTarget | null): boolean {
