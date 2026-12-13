@@ -1,5 +1,5 @@
 @if (character(); as char) {
-  <div class="mx-auto w-full max-w-6xl p-4 sm:p-6 flex flex-col gap-6">
+  <div class="mx-auto w-full max-w-7xl p-4 sm:p-6 flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
       <div>
         <h2 class="text-2xl font-semibold leading-tight">{{ char.name }}</h2>
@@ -26,7 +26,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div class="lg:col-span-7 flex flex-col gap-6">
+      <div class="lg:col-span-5 flex flex-col gap-6">
         <section class="rounded-lg border p-4">
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
             Ability Scores
@@ -281,20 +281,63 @@
         </section>
       </div>
 
-      <aside class="lg:col-span-5 rounded-lg border p-4 flex flex-col gap-3">
+      <aside class="lg:col-span-3 rounded-lg border p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">Session Notes</h3>
           <span class="text-xs opacity-60">Saved on character</span>
         </div>
 
         <textarea
-          rows="18"
+          rows="22"
           class="w-full rounded border bg-transparent p-3 text-sm leading-relaxed resize-y focus:outline-none"
           placeholder="Write session notes, clues, combat reminders, NPCs..."
           [value]="notes()"
           (input)="onNotesInput($any($event.target).value)"
           (blur)="flushNotesSave()"
         ></textarea>
+      </aside>
+
+      <aside class="lg:col-span-4 rounded-lg border p-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">Skills</h3>
+          <span class="text-xs opacity-60">Ability check</span>
+        </div>
+
+        <div class="flex flex-col divide-y text-sm">
+          @for (skill of skills(); track skill.definition.id) {
+            <div
+              class="relative group py-1.5 px-2 rounded flex items-center justify-between gap-2 cursor-help hover:bg-white/5"
+            >
+              <div class="flex items-baseline gap-1.5 min-w-0">
+                <span class="truncate">{{ skill.definition.name }}</span>
+                <span class="text-[11px] uppercase opacity-55 shrink-0">
+                  ({{ skill.abilityShortLabel }})
+                </span>
+              </div>
+
+              <span
+                class="font-mono font-medium shrink-0"
+                [class]="toneTextClass(getSkillTone(skill.bonus))"
+              >
+                {{ skill.formattedBonus }}
+              </span>
+
+              <div
+                class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full right-0 mb-2 z-30 w-56 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
+              >
+                <div class="font-semibold mb-1.5">{{ skill.definition.name }}</div>
+                <div class="flex items-center justify-between opacity-80">
+                  <span>Ability ({{ skill.abilityShortLabel }})</span>
+                  <span class="font-mono">{{ formatModifier(skill.abilityModifier) }}</span>
+                </div>
+                <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
+                  <span>Roll</span>
+                  <span class="font-mono">{{ skill.rollExpression }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
       </aside>
     </div>
   </div>

@@ -10,6 +10,7 @@ import {
   CalculatedRoll,
   CalculatedScore,
   computeAbilityModifiers,
+  formatD20Roll,
   formatSigned,
   getAbilityModifier,
 } from '../../../../core/utils/character-roll.utils';
@@ -17,6 +18,8 @@ import {
   EvaluatedWeaponAttack,
   evaluateAllWeaponSets,
 } from '../../../../core/utils/weapon-combat.utils';
+import { EvaluatedSkill } from '../../../../core/models/skill.model';
+import { BUILTIN_SKILLS } from '../../../../core/data/builtin-skills';
 
 type DeltaTone = 'positive' | 'negative' | 'neutral';
 
@@ -117,6 +120,35 @@ export class GeneralTab implements OnDestroy {
     });
   });
 
+  protected readonly skills = computed<EvaluatedSkill[]>(() => {
+    const current = this.character();
+    if (!current) {
+      return [];
+    }
+
+    const modifiers: AbilityModifiersMap = computeAbilityModifiers(current.stats);
+    const shortLabelByKey = new Map<AbilityKey, string>(
+      ABILITY_FIELDS.map((field) => [field.key, field.shortLabel]),
+    );
+
+    return BUILTIN_SKILLS.map((definition) => {
+      const ability = definition.ability;
+      const abilityShortLabel = shortLabelByKey.get(ability) ?? ability;
+      const abilityModifier = modifiers[ability] ?? 0;
+      const bonus = abilityModifier;
+
+      return {
+        definition,
+        ability,
+        abilityShortLabel,
+        abilityModifier,
+        bonus,
+        formattedBonus: formatSigned(bonus),
+        rollExpression: formatD20Roll(bonus),
+      };
+    });
+  });
+
   protected readonly weaponSetPreviews = computed<WeaponSetPreview[]>(() => {
     const current = this.character();
     if (!current) {
@@ -177,6 +209,10 @@ export class GeneralTab implements OnDestroy {
 
   protected getAbilityTone(delta: number): DeltaTone {
     return getDeltaTone(delta);
+  }
+
+  protected getSkillTone(bonus: number): DeltaTone {
+    return getDeltaTone(bonus);
   }
 
   private scheduleNotesSave(): void {

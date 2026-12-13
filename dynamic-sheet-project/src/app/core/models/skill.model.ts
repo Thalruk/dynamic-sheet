@@ -10,6 +10,7 @@ export interface SkillDefinition {
 export interface EvaluatedSkill {
   readonly definition: SkillDefinition;
   readonly ability: AbilityKey;
+  readonly abilityShortLabel: string;
   readonly abilityModifier: number;
   readonly bonus: number;
   readonly formattedBonus: string;
