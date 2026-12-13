@@ -34,8 +34,10 @@
                 <select
                   [id]="'set-' + setView.setNumber + '-left'"
                   class="px-3 py-2 rounded border bg-[var(--mat-sys-surface)] text-sm"
-                  [value]="setView.leftHand.weapon?.id ?? ''"
-                  (change)="onHandChange(setView.setNumber, 'left', $any($event.target).value)"
+                  [ngModel]="setView.leftHand.weapon?.id ?? ''"
+                  (ngModelChange)="
+                    onHandChange(setView.setNumber, 'left', $any($event.target).value)
+                  "
                 >
                   <option value="">None</option>
                   @for (weapon of weapons; track weapon.id) {
@@ -62,8 +64,10 @@
                 <select
                   [id]="'set-' + setView.setNumber + '-right'"
                   class="px-3 py-2 rounded border bg-[var(--mat-sys-surface)] text-sm"
-                  [value]="setView.rightHand.weapon?.id ?? ''"
-                  (change)="onHandChange(setView.setNumber, 'right', $any($event.target).value)"
+                  [ngModel]="setView.rightHand.weapon?.id ?? ''"
+                  (ngModelChange)="
+                    onHandChange(setView.setNumber, 'right', $any($event.target).value)
+                  "
                 >
                   <option value="">None</option>
                   @for (weapon of weapons; track weapon.id) {

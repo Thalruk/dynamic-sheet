@@ -18,7 +18,7 @@ import {
   evaluateWeaponSet,
   isTwoHandedWeapon,
 } from '../../../../core/utils/weapon-combat.utils';
-
+import { FormsModule } from '@angular/forms';
 export interface ResolvedHandSlot {
   weapon: WeaponDefinition | null;
   lockedByTwoHanded: boolean;
@@ -35,6 +35,7 @@ export interface ResolvedWeaponSetView {
   selector: 'app-equipment-tab',
   standalone: true,
   templateUrl: './equipment-tab.html',
+  imports: [FormsModule],
 })
 export class EquipmentTab {
   protected readonly characterService = inject(CharacterService);
