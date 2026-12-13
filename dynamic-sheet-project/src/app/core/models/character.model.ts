@@ -1,4 +1,5 @@
 import { AbilityKey } from './ability.model';
+import { SkillDefinition } from './skill.model';
 
 export type CharacterStats = Record<AbilityKey, number>;
 
@@ -34,6 +35,7 @@ export interface Character {
   stats: CharacterStats;
   weaponSets?: CharacterWeaponSets;
   notes?: string;
+  customSkills?: SkillDefinition[];
 }
 
 export const ABILITY_FIELDS: readonly AbilityFieldDefinition[] = [

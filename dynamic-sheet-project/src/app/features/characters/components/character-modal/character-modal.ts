@@ -152,6 +152,7 @@ export class CharacterModal implements OnInit, OnDestroy {
       stats: { ...currentForm.stats },
       weaponSets: existing?.weaponSets,
       notes: existing?.notes,
+      customSkills: existing?.customSkills,
     };
 
     this.saved.emit(savedCharacter);

@@ -1,8 +1,10 @@
 import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
+import { BUILTIN_SKILLS } from '../../../../core/data/builtin-skills';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 import { ABILITY_FIELDS } from '../../../../core/models/character.model';
 import { WeaponDefinition } from '../../../../core/models/item.model';
+import { EvaluatedSkill, SkillDefinition } from '../../../../core/models/skill.model';
 import { CharacterService, WeaponSetNumber } from '../../../../core/services/character.service';
 import {
   buildAbilityScoreCalculation,
@@ -18,10 +20,10 @@ import {
   EvaluatedWeaponAttack,
   evaluateAllWeaponSets,
 } from '../../../../core/utils/weapon-combat.utils';
-import { EvaluatedSkill } from '../../../../core/models/skill.model';
-import { BUILTIN_SKILLS } from '../../../../core/data/builtin-skills';
+import { SkillModal } from '../skill-modal/skill-modal';
 
 type DeltaTone = 'positive' | 'negative' | 'neutral';
+type SkillModalState = { mode: 'create' } | { mode: 'edit'; skill: SkillDefinition } | null;
 
 interface AbilityRow {
   key: AbilityKey;
@@ -54,12 +56,14 @@ function getDeltaTone(delta: number): DeltaTone {
 @Component({
   selector: 'app-general-tab',
   standalone: true,
+  imports: [SkillModal],
   templateUrl: './general-tab.html',
 })
 export class GeneralTab implements OnDestroy {
   protected readonly characterService = inject(CharacterService);
   protected readonly character = this.characterService.activeCharacter;
   protected readonly notes = signal('');
+  protected readonly skillModalState = signal<SkillModalState>(null);
 
   private syncedCharacterId: string | null = null;
   private saveNotesTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -75,6 +79,7 @@ export class GeneralTab implements OnDestroy {
         this.clearPendingNotesSave();
         this.syncedCharacterId = null;
         this.notes.set('');
+        this.skillModalState.set(null);
         return;
       }
 
@@ -82,6 +87,7 @@ export class GeneralTab implements OnDestroy {
         this.clearPendingNotesSave();
         this.syncedCharacterId = current.id;
         this.notes.set(current.notes ?? '');
+        this.skillModalState.set(null);
       }
     });
   }
@@ -130,17 +136,33 @@ export class GeneralTab implements OnDestroy {
     const shortLabelByKey = new Map<AbilityKey, string>(
       ABILITY_FIELDS.map((field) => [field.key, field.shortLabel]),
     );
+    const abilityOrderByKey = new Map<AbilityKey, number>(
+      ABILITY_FIELDS.map((field, index) => [field.key, index]),
+    );
 
-    return BUILTIN_SKILLS.map((definition) => {
+    const allDefinitions: SkillDefinition[] = [
+      ...BUILTIN_SKILLS,
+      ...(current.customSkills ?? []),
+    ].sort((a, b) => {
+      const abilityDiff =
+        (abilityOrderByKey.get(a.ability) ?? Number.MAX_SAFE_INTEGER) -
+        (abilityOrderByKey.get(b.ability) ?? Number.MAX_SAFE_INTEGER);
+      if (abilityDiff !== 0) {
+        return abilityDiff;
+      }
+
+      return a.name.localeCompare(b.name);
+    });
+
+    return allDefinitions.map((definition) => {
       const ability = definition.ability;
-      const abilityShortLabel = shortLabelByKey.get(ability) ?? ability;
       const abilityModifier = modifiers[ability] ?? 0;
       const bonus = abilityModifier;
 
       return {
         definition,
         ability,
-        abilityShortLabel,
+        abilityShortLabel: shortLabelByKey.get(ability) ?? ability,
         abilityModifier,
         bonus,
         formattedBonus: formatSigned(bonus),
@@ -167,6 +189,49 @@ export class GeneralTab implements OnDestroy {
   );
 
   protected readonly hasAnyWeapon = computed<boolean>(() => this.activeWeaponSets().length > 0);
+
+  protected openCreateSkillModal(): void {
+    this.skillModalState.set({ mode: 'create' });
+  }
+
+  protected openEditSkillModal(skill: SkillDefinition): void {
+    if (!skill.isCustom) {
+      return;
+    }
+
+    this.skillModalState.set({ mode: 'edit', skill });
+  }
+
+  protected closeSkillModal(): void {
+    this.skillModalState.set(null);
+  }
+
+  protected onSkillSaved(skill: SkillDefinition): void {
+    console.log('general tab onSkillSaved:', skill);
+    const current = this.character();
+    const modal = this.skillModalState();
+    if (!current || !modal) {
+      return;
+    }
+
+    if (modal.mode === 'create') {
+      this.characterService.addCustomSkill(current.id, skill);
+    } else {
+      this.characterService.updateCustomSkill(current.id, skill);
+    }
+
+    this.closeSkillModal();
+  }
+
+  protected onSkillDeleted(skillId: string): void {
+    const current = this.character();
+    if (!current) {
+      return;
+    }
+
+    this.characterService.removeCustomSkill(current.id, skillId);
+    this.closeSkillModal();
+  }
 
   protected onNotesInput(value: string): void {
     this.notes.set(value);

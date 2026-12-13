@@ -10,9 +10,12 @@ import {
   HitPoints,
   WeaponSetSlots,
 } from '../models/character.model';
+import { SkillDefinition } from '../models/skill.model';
 import { CharacterService } from './character.service';
 
 const CHARACTERS_STORAGE_KEY = 'dynamic_sheet.characters.v1';
+
+const VALID_ABILITY_KEYS = new Set<string>(Object.values(AbilityKey));
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -85,6 +88,45 @@ function normalizeWeaponSets(raw: unknown): CharacterWeaponSets {
   };
 }
 
+function normalizeCustomSkills(raw: unknown): SkillDefinition[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const result: SkillDefinition[] = [];
+  const seenIds = new Set<string>();
+
+  for (const item of raw) {
+    if (!isRecord(item)) {
+      continue;
+    }
+
+    const rawName = typeof item['name'] === 'string' ? item['name'].trim() : '';
+    if (!rawName) {
+      continue;
+    }
+
+    const rawAbility = item['ability'];
+    const ability: AbilityKey =
+      typeof rawAbility === 'string' && VALID_ABILITY_KEYS.has(rawAbility)
+        ? (rawAbility as AbilityKey)
+        : AbilityKey.Intelligence;
+
+    const rawId = typeof item['id'] === 'string' ? item['id'].trim() : '';
+    const id = rawId && !seenIds.has(rawId) ? rawId : crypto.randomUUID();
+    seenIds.add(id);
+
+    result.push({
+      id,
+      name: rawName,
+      ability,
+      isCustom: true,
+    });
+  }
+
+  return result;
+}
+
 export function normalizeCharacter(raw: unknown): Character | null {
   if (!isRecord(raw)) {
     return null;
@@ -103,6 +145,7 @@ export function normalizeCharacter(raw: unknown): Character | null {
   const stats = normalizeStats(raw['stats']);
   const weaponSets = normalizeWeaponSets(raw['weaponSets']);
   const notes = typeof raw['notes'] === 'string' ? raw['notes'] : '';
+  const customSkills = normalizeCustomSkills(raw['customSkills']);
 
   return {
     id,
@@ -114,6 +157,7 @@ export function normalizeCharacter(raw: unknown): Character | null {
     stats,
     weaponSets,
     notes,
+    customSkills,
   };
 }
 

@@ -5,6 +5,7 @@ import {
   createEmptyWeaponSets,
   WeaponSetSlots,
 } from '../models/character.model';
+import { SkillDefinition } from '../models/skill.model';
 
 export type WeaponHand = 'left' | 'right';
 export type WeaponSetNumber = 1 | 2;
@@ -63,6 +64,48 @@ export class CharacterService {
     this.updateCharacter({
       ...target,
       notes,
+    });
+  }
+
+  public addCustomSkill(characterId: string, skill: SkillDefinition): void {
+    console.log('onCustomSkillAdded:', skill);
+    const target = this.findCharacterById(characterId);
+    if (!target) {
+      return;
+    }
+
+    const existing = target.customSkills ?? [];
+    this.updateCharacter({
+      ...target,
+      customSkills: [...existing, { ...skill, isCustom: true }],
+    });
+  }
+
+  public updateCustomSkill(characterId: string, updatedSkill: SkillDefinition): void {
+    const target = this.findCharacterById(characterId);
+    if (!target) {
+      return;
+    }
+
+    const existing = target.customSkills ?? [];
+    this.updateCharacter({
+      ...target,
+      customSkills: existing.map((skill) =>
+        skill.id === updatedSkill.id ? { ...updatedSkill, isCustom: true } : skill,
+      ),
+    });
+  }
+
+  public removeCustomSkill(characterId: string, skillId: string): void {
+    const target = this.findCharacterById(characterId);
+    if (!target) {
+      return;
+    }
+
+    const existing = target.customSkills ?? [];
+    this.updateCharacter({
+      ...target,
+      customSkills: existing.filter((skill) => skill.id !== skillId),
     });
   }
 
