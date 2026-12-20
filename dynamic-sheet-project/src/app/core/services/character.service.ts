@@ -169,6 +169,10 @@ export class CharacterService {
       return;
     }
 
+    const canonicalBuiltin = restoredBuiltin
+      ? (this.effectsCatalogService.getBuiltinById(restoredBuiltin.id) ?? restoredBuiltin)
+      : null;
+
     this.characters.update((current) =>
       current.map((character) => {
         const existingActive = character.activeEffects ?? [];
@@ -177,11 +181,11 @@ export class CharacterService {
             if (inst.effectId !== effectId) {
               return inst;
             }
-            if (restoredBuiltin) {
+            if (canonicalBuiltin) {
               return {
                 ...inst,
-                effectId: restoredBuiltin.id,
-                snapshot: restoredBuiltin,
+                effectId: canonicalBuiltin.id,
+                snapshot: canonicalBuiltin,
               };
             }
             return null;

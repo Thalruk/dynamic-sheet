@@ -30,7 +30,10 @@ function parseJsonText(rawText: string): JsonParseOutcome<unknown> {
   }
 }
 
-export function parseSingleCharacterJson(rawText: string): JsonParseOutcome<Character> {
+export function parseSingleCharacterJson(
+  rawText: string,
+  options?: { readonly regenerateId?: boolean },
+): JsonParseOutcome<Character> {
   const parsedOutcome = parseJsonText(rawText);
   if (!parsedOutcome.ok) {
     return { ok: false, error: parsedOutcome.error };
@@ -44,11 +47,13 @@ export function parseSingleCharacterJson(rawText: string): JsonParseOutcome<Char
     return { ok: false, error: 'JSON does not contain a valid character object.' };
   }
 
+  const regenerateId = options?.regenerateId ?? true;
+
   return {
     ok: true,
     data: {
       ...normalized,
-      id: crypto.randomUUID(),
+      id: regenerateId ? crypto.randomUUID() : normalized.id || crypto.randomUUID(),
     },
   };
 }
@@ -70,10 +75,17 @@ export function parseCharactersBackupJson(rawText: string): JsonParseOutcome<Cha
     };
   }
 
-  const normalized = normalizeCharacters(candidateArray).map((character) => ({
-    ...character,
-    id: character.id || crypto.randomUUID(),
-  }));
+  const seenIds = new Set<string>();
+  const normalized = normalizeCharacters(candidateArray).map((character) => {
+    const baseId = character.id?.trim() || crypto.randomUUID();
+    const uniqueId = seenIds.has(baseId) ? crypto.randomUUID() : baseId;
+    seenIds.add(uniqueId);
+
+    return {
+      ...character,
+      id: uniqueId,
+    };
+  });
 
   return { ok: true, data: normalized };
 }

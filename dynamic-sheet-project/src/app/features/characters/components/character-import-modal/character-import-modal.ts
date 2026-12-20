@@ -58,7 +58,7 @@ export class CharacterImportModal implements OnInit, OnDestroy {
   }
 
   protected onImport(): void {
-    const outcome = parseSingleCharacterJson(this.rawJson());
+    const outcome = parseSingleCharacterJson(this.rawJson(), { regenerateId: true });
     if (!outcome.ok || !outcome.data) {
       this.previewCharacter.set(null);
       this.errorMessage.set(outcome.error ?? 'Invalid character JSON.');
@@ -80,7 +80,7 @@ export class CharacterImportModal implements OnInit, OnDestroy {
       return;
     }
 
-    const outcome = parseSingleCharacterJson(text);
+    const outcome = parseSingleCharacterJson(text, { regenerateId: false });
     if (outcome.ok && outcome.data) {
       this.errorMessage.set(null);
       this.previewCharacter.set(outcome.data);

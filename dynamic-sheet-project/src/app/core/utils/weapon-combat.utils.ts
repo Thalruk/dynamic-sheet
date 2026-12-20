@@ -53,10 +53,14 @@ export function isFinesseWeapon(weapon: WeaponDefinition | null | undefined): bo
   return Boolean(weapon && hasWeaponProperty(weapon, WeaponProperty.Finesse));
 }
 
+export function computeUnarmedDamageValue(strModifier: number): number {
+  return Math.max(0, 1 + strModifier);
+}
+
 export function formatDiceWithModifier(dice: string, modifier: number): string {
   const cleanDice = dice.trim();
   if (!cleanDice) {
-    return `${Math.max(0, 1 + modifier)}`;
+    return `${computeUnarmedDamageValue(modifier)}`;
   }
 
   if (modifier === 0) {
@@ -136,7 +140,7 @@ export function evaluateWeaponAttack(
 
 export function evaluateUnarmedStrike(modifiers: AbilityModifiersMap): EvaluatedWeaponAttack {
   const strModifier = modifiers[AbilityKey.Strength] ?? 0;
-  const flatDamage = Math.max(0, 1 + strModifier);
+  const flatDamage = computeUnarmedDamageValue(strModifier);
 
   return {
     weapon: null,
@@ -171,8 +175,6 @@ export function evaluateWeaponSet(
 
   const attacks: EvaluatedWeaponAttack[] = [];
   const bothHandsFree = !leftWeapon && !rightWeapon;
-  const singleWeaponEquipped = Boolean(leftWeapon) !== Boolean(rightWeapon);
-  const preferVersatile = options?.preferVersatileTwoHanded ?? singleWeaponEquipped;
 
   const twoHandedWeapon = isTwoHandedWeapon(leftWeapon)
     ? leftWeapon
@@ -183,6 +185,9 @@ export function evaluateWeaponSet(
   if (twoHandedWeapon) {
     attacks.push(evaluateWeaponAttack(twoHandedWeapon, modifiers));
   } else {
+    const singleWeaponEquipped = Boolean(leftWeapon) !== Boolean(rightWeapon);
+    const preferVersatile = options?.preferVersatileTwoHanded ?? singleWeaponEquipped;
+
     if (leftWeapon) {
       attacks.push(
         evaluateWeaponAttack(leftWeapon, modifiers, {
