@@ -1,5 +1,9 @@
 import { Character } from '../models/character.model';
 import { normalizeCharacter, normalizeCharacters } from '../services/storage.service';
+import { isRecord } from './record-normalization.utils';
+
+export const MAX_JSON_INPUT_CHARS = 2_000_000;
+export const MAX_BACKUP_CHARACTERS = 500;
 
 export interface JsonParseOutcome<T> {
   readonly ok: boolean;
@@ -13,14 +17,14 @@ export interface FullBackupPayload {
   readonly characters: Character[];
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function parseJsonText(rawText: string): JsonParseOutcome<unknown> {
   const trimmed = rawText.trim();
   if (!trimmed) {
     return { ok: false, error: 'JSON input is empty.' };
+  }
+
+  if (trimmed.length > MAX_JSON_INPUT_CHARS) {
+    return { ok: false, error: 'JSON payload exceeds the maximum allowed size.' };
   }
 
   try {
@@ -40,7 +44,7 @@ export function parseSingleCharacterJson(
   }
 
   const parsed = parsedOutcome.data;
-  const candidate = isPlainObject(parsed) && 'character' in parsed ? parsed['character'] : parsed;
+  const candidate = isRecord(parsed) && 'character' in parsed ? parsed['character'] : parsed;
   const normalized = normalizeCharacter(candidate);
 
   if (!normalized) {
@@ -65,13 +69,19 @@ export function parseCharactersBackupJson(rawText: string): JsonParseOutcome<Cha
   }
 
   const parsed = parsedOutcome.data;
-  const candidateArray =
-    isPlainObject(parsed) && 'characters' in parsed ? parsed['characters'] : parsed;
+  const candidateArray = isRecord(parsed) && 'characters' in parsed ? parsed['characters'] : parsed;
 
   if (!Array.isArray(candidateArray)) {
     return {
       ok: false,
       error: 'Expected a JSON array of characters or a backup object with "characters".',
+    };
+  }
+
+  if (candidateArray.length > MAX_BACKUP_CHARACTERS) {
+    return {
+      ok: false,
+      error: `Backup exceeds the maximum limit of ${MAX_BACKUP_CHARACTERS} characters.`,
     };
   }
 
@@ -110,6 +120,13 @@ export function downloadJsonFile(filename: string, jsonContent: string): void {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.style.display = 'none';
+
+  document.body.appendChild(anchor);
+  try {
+    anchor.click();
+  } finally {
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  }
 }
