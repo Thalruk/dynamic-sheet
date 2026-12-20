@@ -15,8 +15,8 @@
     <div class="p-4">Spellcasting</div>
   </mat-tab>
 
-  <mat-tab label="Effects" [disabled]="true">
-    <div class="p-4">Effects</div>
+  <mat-tab label="Effects" [disabled]="!hasActiveCharacter()">
+    <app-effects-tab />
   </mat-tab>
 
   <mat-tab label="Settings">

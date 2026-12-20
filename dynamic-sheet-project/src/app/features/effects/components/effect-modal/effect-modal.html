@@ -1,0 +1,124 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="effect-modal-title"
+  (click)="onCancel()"
+>
+  <div
+    class="w-full max-w-md rounded-lg border p-5 bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] shadow-xl"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="effect-modal-title" class="text-lg font-semibold">
+        {{ isEditing() ? 'Edit Effect' : 'Add Custom Effect' }}
+      </h2>
+      <button
+        type="button"
+        aria-label="Close effect modal"
+        class="px-2 py-1 rounded cursor-pointer hover:opacity-80"
+        (click)="onCancel()"
+      >
+        X
+      </button>
+    </div>
+
+    <form class="flex flex-col gap-4" (submit)="onSubmit($event)">
+      <div class="flex flex-col gap-1">
+        <label for="effect-name" class="text-sm font-medium">Name</label>
+        <input
+          id="effect-name"
+          type="text"
+          class="px-3 py-2 rounded border bg-transparent"
+          placeholder="e.g. Bless, Shield of Faith..."
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="effect-ac" class="text-xs uppercase opacity-80">AC Bonus</label>
+          <input
+            id="effect-ac"
+            type="number"
+            class="px-3 py-2 rounded border bg-transparent"
+            placeholder="e.g. 2"
+            [value]="acBonus()"
+            (input)="acBonus.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="effect-atk" class="text-xs uppercase opacity-80">Attack Bonus</label>
+          <input
+            id="effect-atk"
+            type="text"
+            class="px-3 py-2 rounded border bg-transparent"
+            placeholder="e.g. 1d4, -1d4"
+            [value]="attackBonusFormula()"
+            (input)="attackBonusFormula.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="effect-save" class="text-xs uppercase opacity-80">Save Bonus</label>
+          <input
+            id="effect-save"
+            type="text"
+            class="px-3 py-2 rounded border bg-transparent"
+            placeholder="e.g. 1d4"
+            [value]="saveBonusFormula()"
+            (input)="saveBonusFormula.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="effect-skill" class="text-xs uppercase opacity-80">Skill Bonus</label>
+          <input
+            id="effect-skill"
+            type="text"
+            class="px-3 py-2 rounded border bg-transparent"
+            placeholder="e.g. 1d4"
+            [value]="skillBonusFormula()"
+            (input)="skillBonusFormula.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      @if (errorMessage(); as error) {
+        <div class="text-xs text-rose-400">{{ error }}</div>
+      }
+
+      <div class="flex items-center justify-between gap-2 mt-2">
+        @if (isEditing() && effect()?.isCustom) {
+          <button
+            type="button"
+            class="px-3 py-2 rounded border border-rose-500/50 text-rose-400 text-sm cursor-pointer hover:bg-rose-500/10"
+            (click)="onDelete()"
+          >
+            Delete
+          </button>
+        } @else {
+          <span></span>
+        }
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="px-4 py-2 rounded border cursor-pointer hover:opacity-80"
+            (click)="onCancel()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded border font-medium cursor-pointer hover:opacity-90"
+          >
+            {{ isEditing() && effect()?.isCustom ? 'Save' : isEditing() ? 'Save Override' : 'Add' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

@@ -16,6 +16,7 @@ import { CharactersTab } from './features/characters/components/characters-tab/c
 import { EquipmentTab } from './features/equipment/components/equipment-tab/equipment-tab';
 import { GeneralTab } from './features/general/components/general-tab/general-tab';
 import { SettingsTab } from './features/settings/components/settings-tab/settings-tab';
+import { EffectsTab } from './features/effects/components/effects-tab/effects-tab';
 
 const TAB_INDEX_BY_DIGIT: Readonly<Record<string, number>> = {
   '1': 0,
@@ -30,7 +31,7 @@ const ALWAYS_AVAILABLE_TAB_INDICES = new Set<number>([0, 4]);
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [MatTabGroup, MatTab, CharactersTab, GeneralTab, EquipmentTab, SettingsTab],
+  imports: [MatTabGroup, MatTab, CharactersTab, GeneralTab, EquipmentTab, SettingsTab, EffectsTab],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
