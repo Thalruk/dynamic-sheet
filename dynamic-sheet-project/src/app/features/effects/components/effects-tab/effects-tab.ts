@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { BUILTIN_EFFECTS } from '../../../../core/data/builtin-effects';
 import { ActiveEffectInstance, EffectDefinition } from '../../../../core/models/effect.model';
 import { CharacterService } from '../../../../core/services/character.service';
+import { EffectsCatalogService } from '../../../../core/services/effects-catalog.service';
 import { EffectModal } from '../effect-modal/effect-modal';
 
 type EffectModalState = { mode: 'create' } | { mode: 'edit'; effect: EffectDefinition } | null;
@@ -14,28 +14,16 @@ type EffectModalState = { mode: 'create' } | { mode: 'edit'; effect: EffectDefin
 })
 export class EffectsTab {
   protected readonly characterService = inject(CharacterService);
+  protected readonly effectsCatalogService = inject(EffectsCatalogService);
   protected readonly character = this.characterService.activeCharacter;
 
   protected readonly searchQuery = signal('');
   protected readonly dropdownOpen = signal(false);
   protected readonly modalState = signal<EffectModalState>(null);
 
-  private readonly customEffects = signal<EffectDefinition[]>([]);
-  private readonly activeEffectsByCharacter = signal<Record<string, ActiveEffectInstance[]>>({});
-
-  protected readonly catalogEffects = computed<EffectDefinition[]>(() => {
-    const customs = this.customEffects();
-    const overriddenBuiltinIds = new Set(
-      customs.map((item) => item.overridesId).filter((id): id is string => Boolean(id)),
-    );
-
-    const builtins = BUILTIN_EFFECTS.filter((item) => !overriddenBuiltinIds.has(item.id));
-    return [...customs, ...builtins].sort((a, b) => a.name.localeCompare(b.name));
-  });
-
   protected readonly filteredCatalog = computed<EffectDefinition[]>(() => {
     const q = this.searchQuery().trim().toLowerCase();
-    const items = this.catalogEffects();
+    const items = this.effectsCatalogService.catalogEffects();
     if (!q) {
       return items;
     }
@@ -49,7 +37,7 @@ export class EffectsTab {
       return [];
     }
 
-    return this.activeEffectsByCharacter()[char.id] ?? [];
+    return char.activeEffects ?? [];
   });
 
   protected onSearchFocus(): void {
@@ -60,23 +48,13 @@ export class EffectsTab {
     setTimeout(() => this.dropdownOpen.set(false), 120);
   }
 
-  protected onSelectCatalogEffect(effect: EffectDefinition): void {
+  protected onSelectCatalogEffect(effectDef: EffectDefinition): void {
     const char = this.character();
     if (!char) {
       return;
     }
 
-    const instance: ActiveEffectInstance = {
-      instanceId: crypto.randomUUID(),
-      effectId: effect.id,
-      snapshot: effect,
-    };
-
-    this.activeEffectsByCharacter.update((map) => ({
-      ...map,
-      [char.id]: [...(map[char.id] ?? []), instance],
-    }));
-
+    this.characterService.addActiveEffect(char.id, effectDef);
     this.searchQuery.set('');
     this.dropdownOpen.set(false);
   }
@@ -87,18 +65,15 @@ export class EffectsTab {
       return;
     }
 
-    this.activeEffectsByCharacter.update((map) => ({
-      ...map,
-      [char.id]: (map[char.id] ?? []).filter((item) => item.instanceId !== instanceId),
-    }));
+    this.characterService.removeActiveEffect(char.id, instanceId);
   }
 
   protected openCreateModal(): void {
     this.modalState.set({ mode: 'create' });
   }
 
-  protected openEditModal(effect: EffectDefinition): void {
-    this.modalState.set({ mode: 'edit', effect });
+  protected openEditModal(effectDef: EffectDefinition): void {
+    this.modalState.set({ mode: 'edit', effect: effectDef });
   }
 
   protected closeModal(): void {
@@ -106,39 +81,22 @@ export class EffectsTab {
   }
 
   protected onEffectSaved(saved: EffectDefinition): void {
-    const state = this.modalState();
-    if (!state) {
+    if (!this.modalState()) {
       return;
     }
 
-    this.customEffects.update((list) => {
-      const exists = list.some((item) => item.id === saved.id);
-      return exists ? list.map((item) => (item.id === saved.id ? saved : item)) : [...list, saved];
-    });
-
-    const char = this.character();
-    if (char) {
-      this.activeEffectsByCharacter.update((map) => ({
-        ...map,
-        [char.id]: (map[char.id] ?? []).map((inst) =>
-          inst.effectId === saved.id || inst.effectId === saved.overridesId
-            ? { ...inst, effectId: saved.id, snapshot: saved }
-            : inst,
-        ),
-      }));
-    }
-
+    this.characterService.saveCatalogEffect(saved);
     this.closeModal();
   }
 
   protected onEffectDeleted(effectId: string): void {
-    this.customEffects.update((list) => list.filter((item) => item.id !== effectId));
+    this.characterService.deleteCatalogEffect(effectId);
     this.closeModal();
   }
 
-  protected formatModifiers(effect: EffectDefinition): string {
+  protected formatModifiers(effectDef: EffectDefinition): string {
     const parts: string[] = [];
-    const m = effect.modifiers;
+    const m = effectDef.modifiers;
 
     if (m.acBonus !== undefined && m.acBonus !== 0) {
       parts.push(`AC ${m.acBonus > 0 ? `+${m.acBonus}` : m.acBonus}`);

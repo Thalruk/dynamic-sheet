@@ -1,5 +1,4 @@
-import { computed, Service, Signal, signal, WritableSignal } from '@angular/core';
-import { BUILTIN_EFFECTS } from '../data/builtin-effects';
+import { computed, inject, Service, Signal, signal, WritableSignal } from '@angular/core';
 import {
   Character,
   CharacterWeaponSets,
@@ -8,17 +7,15 @@ import {
 } from '../models/character.model';
 import { ActiveEffectInstance, EffectDefinition } from '../models/effect.model';
 import { SkillDefinition } from '../models/skill.model';
+import { EffectsCatalogService } from './effects-catalog.service';
 
 export type WeaponHand = 'left' | 'right';
 export type WeaponSetNumber = 1 | 2;
 export type WeaponSetKey = 'set1' | 'set2';
 
-const BUILTIN_EFFECT_BY_ID = new Map<string, EffectDefinition>(
-  BUILTIN_EFFECTS.map((item) => [item.id, item]),
-);
-
 @Service()
 export class CharacterService {
+  private readonly effectsCatalogService = inject(EffectsCatalogService);
   private readonly characters: WritableSignal<Character[]> = signal([]);
   private readonly activeCharacterId: WritableSignal<string | null> = signal(null);
 
@@ -114,7 +111,7 @@ export class CharacterService {
     });
   }
 
-  public addActiveEffect(characterId: string, effect: EffectDefinition): void {
+  public addActiveEffect(characterId: string, effectDef: EffectDefinition): void {
     const target = this.findCharacterById(characterId);
     if (!target) {
       return;
@@ -122,8 +119,8 @@ export class CharacterService {
 
     const instance: ActiveEffectInstance = {
       instanceId: crypto.randomUUID(),
-      effectId: effect.id,
-      snapshot: effect,
+      effectId: effectDef.id,
+      snapshot: effectDef,
     };
 
     const existing = target.activeEffects ?? [];
@@ -146,75 +143,57 @@ export class CharacterService {
     });
   }
 
-  public upsertCustomEffect(characterId: string, effect: EffectDefinition): void {
-    const target = this.findCharacterById(characterId);
-    if (!target) {
-      return;
-    }
+  public saveCatalogEffect(effectDef: EffectDefinition): void {
+    const saved = this.effectsCatalogService.upsertCustomEffect(effectDef);
 
-    const normalizedEffect: EffectDefinition = {
-      ...effect,
-      source: 'custom',
-      isCustom: true,
-    };
+    this.characters.update((current) =>
+      current.map((character) => {
+        const existingActive = character.activeEffects ?? [];
+        const nextActive = existingActive.map((inst) =>
+          inst.effectId === saved.id || (saved.overridesId && inst.effectId === saved.overridesId)
+            ? { ...inst, effectId: saved.id, snapshot: saved }
+            : inst,
+        );
 
-    const existingCustom = target.customEffects ?? [];
-    const exists = existingCustom.some((item) => item.id === normalizedEffect.id);
-    const nextCustom = exists
-      ? existingCustom.map((item) => (item.id === normalizedEffect.id ? normalizedEffect : item))
-      : [...existingCustom, normalizedEffect];
-
-    const existingActive = target.activeEffects ?? [];
-    const nextActive = existingActive.map((inst) =>
-      inst.effectId === normalizedEffect.id ||
-      (normalizedEffect.overridesId && inst.effectId === normalizedEffect.overridesId)
-        ? { ...inst, effectId: normalizedEffect.id, snapshot: normalizedEffect }
-        : inst,
+        return {
+          ...character,
+          activeEffects: nextActive,
+        };
+      }),
     );
-
-    this.updateCharacter({
-      ...target,
-      customEffects: nextCustom,
-      activeEffects: nextActive,
-    });
   }
 
-  public removeCustomEffect(characterId: string, effectId: string): void {
-    const target = this.findCharacterById(characterId);
-    if (!target) {
+  public deleteCatalogEffect(effectId: string): void {
+    const { removed, restoredBuiltin } = this.effectsCatalogService.removeCustomEffect(effectId);
+    if (!removed) {
       return;
     }
 
-    const existingCustom = target.customEffects ?? [];
-    const removed = existingCustom.find((item) => item.id === effectId);
-    const nextCustom = existingCustom.filter((item) => item.id !== effectId);
+    this.characters.update((current) =>
+      current.map((character) => {
+        const existingActive = character.activeEffects ?? [];
+        const nextActive = existingActive
+          .map((inst) => {
+            if (inst.effectId !== effectId) {
+              return inst;
+            }
+            if (restoredBuiltin) {
+              return {
+                ...inst,
+                effectId: restoredBuiltin.id,
+                snapshot: restoredBuiltin,
+              };
+            }
+            return null;
+          })
+          .filter((inst): inst is ActiveEffectInstance => inst !== null);
 
-    const restoredBuiltin = removed?.overridesId
-      ? (BUILTIN_EFFECT_BY_ID.get(removed.overridesId) ?? null)
-      : null;
-
-    const existingActive = target.activeEffects ?? [];
-    const nextActive = existingActive
-      .map((inst) => {
-        if (inst.effectId !== effectId) {
-          return inst;
-        }
-        if (restoredBuiltin) {
-          return {
-            ...inst,
-            effectId: restoredBuiltin.id,
-            snapshot: restoredBuiltin,
-          };
-        }
-        return null;
-      })
-      .filter((inst): inst is ActiveEffectInstance => inst !== null);
-
-    this.updateCharacter({
-      ...target,
-      customEffects: nextCustom,
-      activeEffects: nextActive,
-    });
+        return {
+          ...character,
+          activeEffects: nextActive,
+        };
+      }),
+    );
   }
 
   public setCharacterHandWeapon(

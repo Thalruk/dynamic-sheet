@@ -1,5 +1,4 @@
 import { effect, inject, Service, signal } from '@angular/core';
-import { BUILTIN_EFFECTS } from '../data/builtin-effects';
 import { AbilityKey } from '../models/ability.model';
 import {
   ABILITY_FIELDS,
@@ -11,16 +10,13 @@ import {
   HitPoints,
   WeaponSetSlots,
 } from '../models/character.model';
-import { ActiveEffectInstance, EffectDefinition, EffectModifiers } from '../models/effect.model';
+import { ActiveEffectInstance, EffectModifiers } from '../models/effect.model';
 import { SkillDefinition } from '../models/skill.model';
 import { CharacterService } from './character.service';
+import { EffectsCatalogService } from './effects-catalog.service';
 
 const CHARACTERS_STORAGE_KEY = 'dynamic_sheet.characters.v1';
-
 const VALID_ABILITY_KEYS = new Set<string>(Object.values(AbilityKey));
-const BUILTIN_EFFECT_BY_ID = new Map<string, EffectDefinition>(
-  BUILTIN_EFFECTS.map((item) => [item.id, item]),
-);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -161,52 +157,14 @@ function normalizeEffectModifiers(raw: unknown): EffectModifiers {
   };
 }
 
-function normalizeCustomEffects(raw: unknown): EffectDefinition[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-
-  const result: EffectDefinition[] = [];
-  const seenIds = new Set<string>();
-
-  for (const item of raw) {
-    if (!isRecord(item)) {
-      continue;
-    }
-
-    const rawName = typeof item['name'] === 'string' ? item['name'].trim() : '';
-    if (!rawName) {
-      continue;
-    }
-
-    const rawId = typeof item['id'] === 'string' ? item['id'].trim() : '';
-    const id = rawId && !seenIds.has(rawId) ? rawId : crypto.randomUUID();
-    seenIds.add(id);
-
-    const overridesId = normalizeNullableString(item['overridesId']) ?? undefined;
-
-    result.push({
-      id,
-      name: rawName,
-      source: 'custom',
-      isCustom: true,
-      ...(overridesId ? { overridesId } : {}),
-      modifiers: normalizeEffectModifiers(item['modifiers']),
-    });
-  }
-
-  return result;
-}
-
 function normalizeActiveEffects(
   raw: unknown,
-  customEffects: readonly EffectDefinition[],
+  resolveCatalogEffect: (id: string) => ActiveEffectInstance['snapshot'] | null,
 ): ActiveEffectInstance[] {
   if (!Array.isArray(raw)) {
     return [];
   }
 
-  const customById = new Map(customEffects.map((item) => [item.id, item]));
   const result: ActiveEffectInstance[] = [];
   const seenInstanceIds = new Set<string>();
 
@@ -223,11 +181,7 @@ function normalizeActiveEffects(
     const rawEffectId = typeof item['effectId'] === 'string' ? item['effectId'].trim() : '';
     const rawSnapshot = isRecord(item['snapshot']) ? item['snapshot'] : null;
 
-    const catalogMatch =
-      (rawEffectId
-        ? (customById.get(rawEffectId) ?? BUILTIN_EFFECT_BY_ID.get(rawEffectId))
-        : null) ?? null;
-
+    const catalogMatch = rawEffectId ? resolveCatalogEffect(rawEffectId) : null;
     if (catalogMatch) {
       result.push({
         instanceId,
@@ -268,7 +222,10 @@ function normalizeActiveEffects(
   return result;
 }
 
-export function normalizeCharacter(raw: unknown): Character | null {
+export function normalizeCharacter(
+  raw: unknown,
+  resolveCatalogEffect: (id: string) => ActiveEffectInstance['snapshot'] | null = () => null,
+): Character | null {
   if (!isRecord(raw)) {
     return null;
   }
@@ -288,8 +245,7 @@ export function normalizeCharacter(raw: unknown): Character | null {
   const notes = typeof raw['notes'] === 'string' ? raw['notes'] : '';
   const customSkills = normalizeCustomSkills(raw['customSkills']);
   const armorId = normalizeNullableString(raw['armorId']);
-  const customEffects = normalizeCustomEffects(raw['customEffects']);
-  const activeEffects = normalizeActiveEffects(raw['activeEffects'], customEffects);
+  const activeEffects = normalizeActiveEffects(raw['activeEffects'], resolveCatalogEffect);
 
   return {
     id,
@@ -303,19 +259,21 @@ export function normalizeCharacter(raw: unknown): Character | null {
     armorId,
     notes,
     customSkills,
-    customEffects,
     activeEffects,
   };
 }
 
-export function normalizeCharacters(raw: unknown): Character[] {
+export function normalizeCharacters(
+  raw: unknown,
+  resolveCatalogEffect: (id: string) => ActiveEffectInstance['snapshot'] | null = () => null,
+): Character[] {
   if (!Array.isArray(raw)) {
     return [];
   }
 
   const normalized: Character[] = [];
   for (const item of raw) {
-    const character = normalizeCharacter(item);
+    const character = normalizeCharacter(item, resolveCatalogEffect);
     if (character) {
       normalized.push(character);
     }
@@ -327,6 +285,7 @@ export function normalizeCharacters(raw: unknown): Character[] {
 @Service()
 export class StorageService {
   private readonly characterService = inject(CharacterService);
+  private readonly effectsCatalogService = inject(EffectsCatalogService);
   private readonly isClearing = signal(false);
 
   constructor() {
@@ -357,7 +316,9 @@ export class StorageService {
       }
 
       const parsed: unknown = JSON.parse(raw);
-      const normalized = normalizeCharacters(parsed);
+      const normalized = normalizeCharacters(parsed, (id) =>
+        this.effectsCatalogService.findCatalogEffectById(id),
+      );
       this.characterService.setCharacters(normalized);
     } catch (error) {
       console.error('Failed to load characters from storage:', error);
@@ -369,6 +330,7 @@ export class StorageService {
     try {
       this.characterService.setCharacters([]);
       this.characterService.selectCharacter(null);
+      this.effectsCatalogService.clearCustomEffects();
       localStorage.removeItem(CHARACTERS_STORAGE_KEY);
     } catch (error) {
       console.error('Failed to clear storage data:', error);

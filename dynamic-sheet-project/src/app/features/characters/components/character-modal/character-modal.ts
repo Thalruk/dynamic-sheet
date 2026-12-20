@@ -147,7 +147,6 @@ export class CharacterModal implements OnInit, OnDestroy {
       armorId: existing?.armorId ?? null,
       notes: existing?.notes,
       customSkills: existing?.customSkills,
-      customEffects: existing?.customEffects,
       activeEffects: existing?.activeEffects,
     };
 

@@ -38,7 +38,6 @@ export interface Character {
   armorId: string | null;
   notes?: string;
   customSkills?: SkillDefinition[];
-  customEffects?: EffectDefinition[];
   activeEffects?: ActiveEffectInstance[];
 }
 
