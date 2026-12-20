@@ -17,65 +17,31 @@
           </h3>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Left Hand -->
-            <div class="flex flex-col gap-1.5">
-              <label
-                [for]="'set-' + setView.setNumber + '-left'"
-                class="text-xs font-medium uppercase tracking-wide opacity-80"
-              >
-                Left Hand
-              </label>
+            <app-equipment-slot
+              [controlId]="'set-' + setView.setNumber + '-left'"
+              label="Left Hand"
+              [options]="weaponOptions"
+              [selectedId]="setView.leftHand.weapon?.id ?? null"
+              [lockedText]="
+                setView.leftHand.lockedByTwoHanded
+                  ? 'Occupied by ' + setView.leftHand.weapon?.name + ' (2H)'
+                  : null
+              "
+              (selectedIdChange)="onHandChange(setView.setNumber, 'left', $event)"
+            />
 
-              @if (setView.leftHand.lockedByTwoHanded) {
-                <div class="px-3 py-2 rounded border border-dashed text-xs opacity-75">
-                  Occupied by {{ setView.leftHand.weapon?.name }} (2H)
-                </div>
-              } @else {
-                <select
-                  [id]="'set-' + setView.setNumber + '-left'"
-                  class="px-3 py-2 rounded border bg-[var(--mat-sys-surface)] text-sm"
-                  [ngModel]="setView.leftHand.weapon?.id ?? ''"
-                  (ngModelChange)="
-                    onHandChange(setView.setNumber, 'left', $any($event.target).value)
-                  "
-                >
-                  <option value="">None</option>
-                  @for (weapon of weapons; track weapon.id) {
-                    <option [value]="weapon.id">{{ weapon.name }} ({{ weapon.damageDice }})</option>
-                  }
-                </select>
-              }
-            </div>
-
-            <!-- Right Hand -->
-            <div class="flex flex-col gap-1.5">
-              <label
-                [for]="'set-' + setView.setNumber + '-right'"
-                class="text-xs font-medium uppercase tracking-wide opacity-80"
-              >
-                Right Hand
-              </label>
-
-              @if (setView.rightHand.lockedByTwoHanded) {
-                <div class="px-3 py-2 rounded border border-dashed text-xs opacity-75">
-                  Occupied by {{ setView.rightHand.weapon?.name }} (2H)
-                </div>
-              } @else {
-                <select
-                  [id]="'set-' + setView.setNumber + '-right'"
-                  class="px-3 py-2 rounded border bg-[var(--mat-sys-surface)] text-sm"
-                  [ngModel]="setView.rightHand.weapon?.id ?? ''"
-                  (ngModelChange)="
-                    onHandChange(setView.setNumber, 'right', $any($event.target).value)
-                  "
-                >
-                  <option value="">None</option>
-                  @for (weapon of weapons; track weapon.id) {
-                    <option [value]="weapon.id">{{ weapon.name }} ({{ weapon.damageDice }})</option>
-                  }
-                </select>
-              }
-            </div>
+            <app-equipment-slot
+              [controlId]="'set-' + setView.setNumber + '-right'"
+              label="Right Hand"
+              [options]="weaponOptions"
+              [selectedId]="setView.rightHand.weapon?.id ?? null"
+              [lockedText]="
+                setView.rightHand.lockedByTwoHanded
+                  ? 'Occupied by ' + setView.rightHand.weapon?.name + ' (2H)'
+                  : null
+              "
+              (selectedIdChange)="onHandChange(setView.setNumber, 'right', $event)"
+            />
           </div>
 
           <div class="border-t pt-3 flex flex-col gap-2">

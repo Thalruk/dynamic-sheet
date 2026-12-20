@@ -18,7 +18,7 @@ import {
   evaluateWeaponSet,
   isTwoHandedWeapon,
 } from '../../../../core/utils/weapon-combat.utils';
-import { FormsModule } from '@angular/forms';
+import { EquipmentOption, EquipmentSlotSelect } from '../equipment-slot/equipment-slot';
 export interface ResolvedHandSlot {
   weapon: WeaponDefinition | null;
   lockedByTwoHanded: boolean;
@@ -35,7 +35,7 @@ export interface ResolvedWeaponSetView {
   selector: 'app-equipment-tab',
   standalone: true,
   templateUrl: './equipment-tab.html',
-  imports: [FormsModule],
+  imports: [EquipmentSlotSelect],
 })
 export class EquipmentTab {
   protected readonly characterService = inject(CharacterService);
@@ -45,7 +45,10 @@ export class EquipmentTab {
   private readonly weaponById = computed(
     () => new Map<string, WeaponDefinition>(this.weapons.map((weapon) => [weapon.id, weapon])),
   );
-
+  protected readonly weaponOptions: readonly EquipmentOption[] = this.weapons.map((weapon) => ({
+    id: weapon.id,
+    label: `${weapon.name} (${weapon.damageDice})`,
+  }));
   private readonly abilityModifiers = computed<AbilityModifiersMap | null>(() => {
     const currentChar = this.character();
     return currentChar ? computeAbilityModifiers(currentChar.stats) : null;
@@ -62,13 +65,16 @@ export class EquipmentTab {
     return [this.resolveSet(1, sets.set1, modifiers), this.resolveSet(2, sets.set2, modifiers)];
   });
 
-  protected onHandChange(setNumber: WeaponSetNumber, hand: WeaponHand, rawWeaponId: string): void {
+  protected onHandChange(
+    setNumber: WeaponSetNumber,
+    hand: WeaponHand,
+    weaponId: string | null,
+  ): void {
     const currentChar = this.character();
     if (!currentChar) {
       return;
     }
 
-    const weaponId = rawWeaponId || null;
     const selectedWeapon = weaponId ? (this.weaponById().get(weaponId) ?? null) : null;
 
     this.characterService.setCharacterHandWeapon(
@@ -79,7 +85,6 @@ export class EquipmentTab {
       isTwoHandedWeapon(selectedWeapon),
     );
   }
-
   private resolveSet(
     setNumber: WeaponSetNumber,
     slots: WeaponSetSlots,
