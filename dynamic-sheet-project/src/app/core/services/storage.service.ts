@@ -10,45 +10,20 @@ import {
   HitPoints,
   WeaponSetSlots,
 } from '../models/character.model';
-import { ActiveEffectInstance, EffectModifiers } from '../models/effect.model';
+import { ActiveEffectInstance } from '../models/effect.model';
 import { SkillDefinition } from '../models/skill.model';
+import {
+  isRecord,
+  normalizeEffectModifiers,
+  normalizeFiniteInt,
+  normalizeNullableString,
+  normalizeOptionalString,
+} from '../utils/record-normalization.utils';
 import { CharacterService } from './character.service';
 import { EffectsCatalogService } from './effects-catalog.service';
 
 const CHARACTERS_STORAGE_KEY = 'dynamic_sheet.characters.v1';
 const VALID_ABILITY_KEYS = new Set<string>(Object.values(AbilityKey));
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function normalizeFiniteInt(value: unknown, fallback: number, min?: number): number {
-  const num = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(num)) {
-    return fallback;
-  }
-
-  const intVal = Math.trunc(num);
-  return min !== undefined ? Math.max(min, intVal) : intVal;
-}
-
-function normalizeNullableString(value: unknown): string | null {
-  if (typeof value !== 'string') {
-    return null;
-  }
-
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-function normalizeOptionalFormula(value: unknown): string | undefined {
-  if (typeof value !== 'string') {
-    return undefined;
-  }
-
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
 
 function normalizeHitPoints(raw: unknown, fallbackMaxHp = 10): HitPoints {
   const record = isRecord(raw) ? raw : {};
@@ -111,7 +86,7 @@ function normalizeCustomSkills(raw: unknown): SkillDefinition[] {
       continue;
     }
 
-    const rawName = typeof item['name'] === 'string' ? item['name'].trim() : '';
+    const rawName = normalizeOptionalString(item['name']) ?? '';
     if (!rawName) {
       continue;
     }
@@ -122,7 +97,7 @@ function normalizeCustomSkills(raw: unknown): SkillDefinition[] {
         ? (rawAbility as AbilityKey)
         : AbilityKey.Intelligence;
 
-    const rawId = typeof item['id'] === 'string' ? item['id'].trim() : '';
+    const rawId = normalizeOptionalString(item['id']) ?? '';
     const id = rawId && !seenIds.has(rawId) ? rawId : crypto.randomUUID();
     seenIds.add(id);
 
@@ -135,26 +110,6 @@ function normalizeCustomSkills(raw: unknown): SkillDefinition[] {
   }
 
   return result;
-}
-
-export function normalizeEffectModifiers(raw: unknown): EffectModifiers {
-  const record = isRecord(raw) ? raw : {};
-  const rawAc = record['acBonus'];
-  const acBonus =
-    typeof rawAc === 'number' || (typeof rawAc === 'string' && rawAc.trim() !== '')
-      ? normalizeFiniteInt(rawAc, 0)
-      : undefined;
-
-  const attackBonusFormula = normalizeOptionalFormula(record['attackBonusFormula']);
-  const saveBonusFormula = normalizeOptionalFormula(record['saveBonusFormula']);
-  const skillBonusFormula = normalizeOptionalFormula(record['skillBonusFormula']);
-
-  return {
-    ...(acBonus !== undefined && acBonus !== 0 ? { acBonus } : {}),
-    ...(attackBonusFormula ? { attackBonusFormula } : {}),
-    ...(saveBonusFormula ? { saveBonusFormula } : {}),
-    ...(skillBonusFormula ? { skillBonusFormula } : {}),
-  };
 }
 
 function normalizeActiveEffects(
@@ -173,12 +128,12 @@ function normalizeActiveEffects(
       continue;
     }
 
-    const rawInstanceId = typeof item['instanceId'] === 'string' ? item['instanceId'].trim() : '';
+    const rawInstanceId = normalizeOptionalString(item['instanceId']) ?? '';
     const instanceId =
       rawInstanceId && !seenInstanceIds.has(rawInstanceId) ? rawInstanceId : crypto.randomUUID();
     seenInstanceIds.add(instanceId);
 
-    const rawEffectId = typeof item['effectId'] === 'string' ? item['effectId'].trim() : '';
+    const rawEffectId = normalizeOptionalString(item['effectId']) ?? '';
     const rawSnapshot = isRecord(item['snapshot']) ? item['snapshot'] : null;
 
     const catalogMatch = rawEffectId ? resolveCatalogEffect(rawEffectId) : null;
@@ -192,17 +147,15 @@ function normalizeActiveEffects(
     }
 
     if (rawSnapshot) {
-      const snapName = typeof rawSnapshot['name'] === 'string' ? rawSnapshot['name'].trim() : '';
+      const snapName = normalizeOptionalString(rawSnapshot['name']) ?? '';
       if (!snapName) {
         continue;
       }
 
       const isCustom = Boolean(rawSnapshot['isCustom']);
       const effectId =
-        rawEffectId ||
-        (typeof rawSnapshot['id'] === 'string' ? rawSnapshot['id'].trim() : '') ||
-        crypto.randomUUID();
-      const overridesId = normalizeNullableString(rawSnapshot['overridesId']) ?? undefined;
+        rawEffectId || normalizeOptionalString(rawSnapshot['id']) || crypto.randomUUID();
+      const overridesId = normalizeOptionalString(rawSnapshot['overridesId']);
 
       result.push({
         instanceId,
@@ -230,11 +183,8 @@ export function normalizeCharacter(
     return null;
   }
 
-  const rawId = typeof raw['id'] === 'string' ? raw['id'].trim() : '';
-  const id = rawId.length > 0 ? rawId : crypto.randomUUID();
-
-  const rawName = typeof raw['name'] === 'string' ? raw['name'].trim() : '';
-  const name = rawName.length > 0 ? rawName : 'Unnamed Character';
+  const id = normalizeOptionalString(raw['id']) ?? crypto.randomUUID();
+  const name = normalizeOptionalString(raw['name']) ?? 'Unnamed Character';
 
   const level = normalizeFiniteInt(raw['level'], 1, 1);
   const hitDice = normalizeFiniteInt(raw['hitDice'], 6, 4);

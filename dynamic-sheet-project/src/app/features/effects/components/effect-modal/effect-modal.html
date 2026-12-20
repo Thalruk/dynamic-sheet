@@ -6,7 +6,7 @@
   (click)="onCancel()"
 >
   <div
-    class="w-full max-w-md rounded-lg border p-5 bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] shadow-xl"
+    class="w-full max-w-md rounded-lg border p-5 bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] shadow-xl max-h-[90vh] overflow-y-auto"
     (click)="$event.stopPropagation()"
   >
     <div class="flex items-center justify-between mb-4">
@@ -83,6 +83,27 @@
             [value]="skillBonusFormula()"
             (input)="skillBonusFormula.set($any($event.target).value)"
           />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="text-xs uppercase opacity-80">Ability Bonuses</div>
+        <div class="grid grid-cols-3 gap-2.5">
+          @for (field of abilityFields; track field.key) {
+            <div class="flex flex-col gap-1">
+              <label [for]="'effect-ability-' + field.key" class="text-[11px] uppercase opacity-75">
+                {{ field.shortLabel }}
+              </label>
+              <input
+                [id]="'effect-ability-' + field.key"
+                type="number"
+                class="px-2.5 py-1.5 rounded border bg-transparent text-sm"
+                placeholder="0"
+                [value]="abilityBonusesForm()[field.key]"
+                (input)="updateAbilityBonus(field.key, $any($event.target).value)"
+              />
+            </div>
+          }
         </div>
       </div>
 

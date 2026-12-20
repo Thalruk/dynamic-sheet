@@ -1,9 +1,9 @@
-// equipment-tab.ts
 import { Component, computed, inject } from '@angular/core';
 import { BUILTIN_ARMORS } from '../../../../core/data/builtin-armors';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 import {
+  ABILITY_FIELDS,
   CharacterWeaponSets,
   createEmptyWeaponSets,
   WeaponSetSlots,
@@ -15,7 +15,7 @@ import {
   WeaponSetNumber,
 } from '../../../../core/services/character.service';
 import { computeArmorClass } from '../../../../core/utils/armor-combat.utils';
-import { computeAbilityModifiers } from '../../../../core/utils/character-roll.utils';
+import { getAbilityModifier } from '../../../../core/utils/character-roll.utils';
 import { aggregateActiveEffects } from '../../../../core/utils/effect-combat.utils';
 import {
   EvaluatedWeaponAttack,
@@ -70,7 +70,20 @@ export class EquipmentTab {
 
   private readonly abilityModifiers = computed<AbilityModifiersMap | null>(() => {
     const currentChar = this.character();
-    return currentChar ? computeAbilityModifiers(currentChar.stats) : null;
+    if (!currentChar) {
+      return null;
+    }
+
+    const effectBonuses = aggregateActiveEffects(currentChar.activeEffects).abilityBonuses;
+    const modifiers = {} as AbilityModifiersMap;
+
+    for (const field of ABILITY_FIELDS) {
+      const base = currentChar.stats[field.key] ?? 10;
+      const bonus = effectBonuses[field.key] ?? 0;
+      modifiers[field.key] = getAbilityModifier(base + bonus);
+    }
+
+    return modifiers;
   });
 
   protected readonly equippedArmor = computed<ArmorDefinition | null>(() => {
@@ -97,7 +110,10 @@ export class EquipmentTab {
       return false;
     }
 
-    return currentChar.stats[AbilityKey.Strength] < armor.strengthRequirement;
+    const strBonus =
+      aggregateActiveEffects(currentChar.activeEffects).abilityBonuses[AbilityKey.Strength] ?? 0;
+    const effectiveStr = currentChar.stats[AbilityKey.Strength] + strBonus;
+    return effectiveStr < armor.strengthRequirement;
   });
 
   protected readonly resolvedSets = computed<ResolvedWeaponSetView[]>(() => {

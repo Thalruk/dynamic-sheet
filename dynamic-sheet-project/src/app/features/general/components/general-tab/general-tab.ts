@@ -1,20 +1,17 @@
 import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
-import { BUILTIN_ARMORS } from '../../../../core/data/builtin-armors';
 import { BUILTIN_SKILLS } from '../../../../core/data/builtin-skills';
-import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 import { ABILITY_FIELDS } from '../../../../core/models/character.model';
 import { ActiveEffectInstance } from '../../../../core/models/effect.model';
-import { ArmorDefinition, WeaponDefinition } from '../../../../core/models/item.model';
 import { EvaluatedSkill, SkillDefinition } from '../../../../core/models/skill.model';
 import { CharacterService, WeaponSetNumber } from '../../../../core/services/character.service';
 import { computeArmorClass } from '../../../../core/utils/armor-combat.utils';
 import {
   buildAbilityScoreCalculation,
   buildSavingThrowRoll,
+  BreakdownEntry,
   CalculatedRoll,
   CalculatedScore,
-  computeAbilityModifiers,
   formatD20Roll,
   formatSigned,
   getAbilityModifier,
@@ -28,10 +25,15 @@ import {
   parseFormulaToken,
 } from '../../../../core/utils/effect-combat.utils';
 import {
+  BUILTIN_WEAPON_BY_ID,
+  findBuiltinArmor,
+} from '../../../../core/utils/equipment-lookup.utils';
+import {
   EvaluatedWeaponAttack,
   evaluateAllWeaponSets,
 } from '../../../../core/utils/weapon-combat.utils';
 import { SkillModal } from '../skill-modal/skill-modal';
+import { OverlayTooltipDirective } from '../../../../core/directives/overlay-tooltip.directive';
 
 type DeltaTone = 'positive' | 'negative' | 'neutral';
 type SkillModalState = { mode: 'create' } | { mode: 'edit'; skill: SkillDefinition } | null;
@@ -75,6 +77,9 @@ interface EffectSummarySegment {
 }
 
 const NOTES_SAVE_DEBOUNCE_MS = 500;
+const ABILITY_SHORT_LABEL_BY_KEY = new Map(
+  ABILITY_FIELDS.map((field) => [field.key, field.shortLabel]),
+);
 
 function getDeltaTone(delta: number): DeltaTone {
   if (delta > 0) {
@@ -89,7 +94,7 @@ function getDeltaTone(delta: number): DeltaTone {
 @Component({
   selector: 'app-general-tab',
   standalone: true,
-  imports: [SkillModal],
+  imports: [SkillModal, OverlayTooltipDirective],
   templateUrl: './general-tab.html',
 })
 export class GeneralTab implements OnDestroy {
@@ -100,14 +105,6 @@ export class GeneralTab implements OnDestroy {
 
   private syncedCharacterId: string | null = null;
   private saveNotesTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-  private readonly weaponById = new Map<string, WeaponDefinition>(
-    BUILTIN_WEAPONS.map((weapon) => [weapon.id, weapon]),
-  );
-
-  private readonly armorById = new Map<string, ArmorDefinition>(
-    BUILTIN_ARMORS.map((armor) => [armor.id, armor]),
-  );
 
   constructor() {
     effect(() => {
@@ -133,10 +130,7 @@ export class GeneralTab implements OnDestroy {
     this.flushNotesSave();
   }
 
-  protected readonly equippedArmor = computed<ArmorDefinition | null>(() => {
-    const armorId = this.character()?.armorId ?? null;
-    return armorId ? (this.armorById.get(armorId) ?? null) : null;
-  });
+  protected readonly equippedArmor = computed(() => findBuiltinArmor(this.character()?.armorId));
 
   protected readonly activeEffects = computed<readonly ActiveEffectInstance[]>(
     () => this.character()?.activeEffects ?? [],
@@ -146,12 +140,31 @@ export class GeneralTab implements OnDestroy {
     aggregateActiveEffects(this.activeEffects()),
   );
 
+  private readonly effectiveAbilityModifiers = computed<AbilityModifiersMap | null>(() => {
+    const current = this.character();
+    if (!current) {
+      return null;
+    }
+
+    const bonuses = this.aggregatedEffects().abilityBonuses;
+    const modifiers = {} as AbilityModifiersMap;
+
+    for (const field of ABILITY_FIELDS) {
+      const base = current.stats[field.key] ?? 10;
+      const bonus = bonuses[field.key] ?? 0;
+      modifiers[field.key] = getAbilityModifier(base + bonus);
+    }
+
+    return modifiers;
+  });
+
   protected readonly armorClassBreakdown = computed<ArmorClassBreakdown>(() => {
     const current = this.character();
     const armor = this.equippedArmor();
     const effects = this.aggregatedEffects();
+    const modifiers = this.effectiveAbilityModifiers();
 
-    if (!current) {
+    if (!current || !modifiers) {
       return {
         baseArmorLabel: 'Unarmored',
         baseArmorValue: 10,
@@ -161,7 +174,6 @@ export class GeneralTab implements OnDestroy {
       };
     }
 
-    const modifiers = computeAbilityModifiers(current.stats);
     const dexMod = modifiers[AbilityKey.Dexterity] ?? 0;
     const armorAc = computeArmorClass(armor, dexMod);
 
@@ -182,11 +194,19 @@ export class GeneralTab implements OnDestroy {
       return [];
     }
 
-    const saveBucket = this.aggregatedEffects().save;
+    const effects = this.aggregatedEffects();
+    const saveBucket = effects.save;
 
     return ABILITY_FIELDS.map(({ key, label, shortLabel }) => {
       const baseScore = current.stats[key];
-      const scoreCalc = buildAbilityScoreCalculation(baseScore, []);
+      const extraEntries: BreakdownEntry[] = (effects.abilityBonusBreakdowns[key] ?? []).map(
+        (entry) => ({
+          label: entry.label,
+          value: entry.value,
+          kind: entry.value >= 0 ? 'bonus' : 'penalty',
+        }),
+      );
+      const scoreCalc = buildAbilityScoreCalculation(baseScore, extraEntries);
 
       const modifier = getAbilityModifier(scoreCalc.total);
       const baseModifier = getAbilityModifier(baseScore);
@@ -215,11 +235,11 @@ export class GeneralTab implements OnDestroy {
 
   protected readonly skills = computed<EvaluatedSkillView[]>(() => {
     const current = this.character();
-    if (!current) {
+    const modifiers = this.effectiveAbilityModifiers();
+    if (!current || !modifiers) {
       return [];
     }
 
-    const modifiers: AbilityModifiersMap = computeAbilityModifiers(current.stats);
     const skillBucket = this.aggregatedEffects().skill;
     const shortLabelByKey = new Map<AbilityKey, string>(
       ABILITY_FIELDS.map((field) => [field.key, field.shortLabel]),
@@ -266,15 +286,17 @@ export class GeneralTab implements OnDestroy {
 
   protected readonly weaponSetPreviews = computed<WeaponSetPreview[]>(() => {
     const current = this.character();
-    if (!current) {
+    const modifiers = this.effectiveAbilityModifiers();
+    if (!current || !modifiers) {
       return [];
     }
 
-    const modifiers: AbilityModifiersMap = computeAbilityModifiers(current.stats);
-    return evaluateAllWeaponSets(current.weaponSets, modifiers, this.weaponById).map((set) => ({
-      setNumber: set.setNumber,
-      attacks: set.attacks,
-    }));
+    return evaluateAllWeaponSets(current.weaponSets, modifiers, BUILTIN_WEAPON_BY_ID).map(
+      (set) => ({
+        setNumber: set.setNumber,
+        attacks: set.attacks,
+      }),
+    );
   });
 
   protected readonly activeWeaponSets = computed<WeaponSetPreview[]>(() =>
@@ -329,6 +351,19 @@ export class GeneralTab implements OnDestroy {
         text: `AC ${formatSignedFlat(m.acBonus)}`,
         tone: getDeltaTone(m.acBonus),
       });
+    }
+
+    if (m.abilityBonuses) {
+      for (const [key, val] of Object.entries(m.abilityBonuses)) {
+        if (typeof val === 'number' && val !== 0) {
+          const shortLabel =
+            ABILITY_SHORT_LABEL_BY_KEY.get(key as keyof typeof m.abilityBonuses) ?? key;
+          segments.push({
+            text: `${shortLabel} ${formatSignedFlat(val)}`,
+            tone: getDeltaTone(val),
+          });
+        }
+      }
     }
 
     const formulaSpecs: readonly { prefix: string; raw?: string }[] = [

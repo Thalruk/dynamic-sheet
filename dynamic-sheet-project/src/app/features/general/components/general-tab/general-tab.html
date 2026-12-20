@@ -1,5 +1,5 @@
 @if (character(); as char) {
-  <div class="w-full max-w-none p-4 sm:p-6 flex flex-col gap-6">
+  <div class="w-full max-w-none p-4 sm:p-6 flex flex-col gap-6 overflow-x-clip">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
       <div>
         <h2 class="text-2xl font-semibold leading-tight">{{ char.name }}</h2>
@@ -18,31 +18,14 @@
             <span class="opacity-75 ml-1">(+{{ char.hitPoints.temporary }} temp)</span>
           }
         </div>
-        <div class="relative group px-3.5 py-1.5 rounded border cursor-help">
+
+        <div
+          class="px-3.5 py-1.5 rounded border cursor-help"
+          [appOverlayTooltip]="acTooltip"
+          [appOverlayTooltipWidth]="256"
+        >
           <span class="opacity-75">AC:</span>
           <span class="font-semibold ml-1">{{ computedArmorClass() }}</span>
-
-          <div
-            class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute top-full right-0 mt-2 z-30 w-64 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
-          >
-            <div class="font-semibold mb-1.5">Armor Class Breakdown</div>
-            <div class="flex items-center justify-between opacity-80">
-              <span>{{ armorClassBreakdown().baseArmorLabel }} (incl. DEX)</span>
-              <span class="font-mono">{{ armorClassBreakdown().baseArmorValue }}</span>
-            </div>
-            @for (eff of armorClassBreakdown().effects; track eff.label) {
-              <div class="flex items-center justify-between mt-1">
-                <span class="opacity-80">{{ eff.label }}</span>
-                <span class="font-mono" [class]="toneTextClass(getAbilityTone(eff.value))">
-                  {{ formatModifier(eff.value) }}
-                </span>
-              </div>
-            }
-            <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
-              <span>Total AC</span>
-              <span class="font-mono">{{ armorClassBreakdown().total }}</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -59,8 +42,11 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             @for (ability of abilities(); track ability.key) {
               <div
-                class="relative group rounded border p-3 flex flex-col items-center text-center gap-1 cursor-help hover:bg-white/5"
+                class="rounded border p-3 flex flex-col items-center text-center gap-1 cursor-help hover:bg-white/5"
                 [class]="toneCardBorderClass(ability.modifierTone)"
+                [appOverlayTooltip]="abilityTooltip"
+                [appOverlayTooltipContext]="{ $implicit: ability }"
+                [appOverlayTooltipWidth]="240"
               >
                 <span class="text-xs uppercase tracking-wide opacity-75">{{ ability.label }}</span>
                 <span class="text-xl font-semibold" [class]="toneTextClass(ability.modifierTone)">
@@ -72,50 +58,6 @@
                 >
                   Score {{ ability.scoreCalc.total }}
                 </span>
-
-                <div
-                  class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-60 rounded-lg border p-3 text-left shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
-                >
-                  <div class="text-xs font-semibold mb-2">{{ ability.label }} Score Breakdown</div>
-
-                  <div class="flex flex-col gap-1 text-xs">
-                    @for (entry of ability.scoreCalc.breakdown; track entry.label) {
-                      <div class="flex items-center justify-between">
-                        <span class="opacity-80">{{ entry.label }}</span>
-                        <span
-                          class="font-mono"
-                          [class]="
-                            entry.kind === 'base'
-                              ? ''
-                              : entry.value > 0
-                                ? 'text-emerald-400'
-                                : entry.value < 0
-                                  ? 'text-rose-400'
-                                  : ''
-                          "
-                        >
-                          {{ entry.kind === 'base' ? entry.value : formatModifier(entry.value) }}
-                        </span>
-                      </div>
-                    }
-                  </div>
-
-                  <div class="mt-2 pt-2 border-t flex flex-col gap-1 text-xs">
-                    <div class="flex items-center justify-between font-semibold">
-                      <span>Total Score</span>
-                      <span
-                        class="font-mono"
-                        [class]="toneTextClass(getAbilityTone(ability.scoreCalc.bonusDelta))"
-                      >
-                        {{ ability.scoreCalc.total }}
-                      </span>
-                    </div>
-                    <div class="flex items-center justify-between opacity-85">
-                      <span>Modifier</span>
-                      <span class="font-mono">{{ formatModifier(ability.modifier) }}</span>
-                    </div>
-                  </div>
-                </div>
               </div>
             }
           </div>
@@ -143,7 +85,10 @@
                     ) {
                       @if (item.weapon; as weapon) {
                         <div
-                          class="relative group rounded border px-3 py-2 flex flex-col gap-1 cursor-help hover:bg-white/5"
+                          class="rounded border px-3 py-2 flex flex-col gap-1 cursor-help hover:bg-white/5"
+                          [appOverlayTooltip]="weaponTooltip"
+                          [appOverlayTooltipContext]="{ $implicit: item, weapon: weapon }"
+                          [appOverlayTooltipWidth]="384"
                         >
                           <div class="font-medium text-sm truncate">
                             {{ weapon.name }}
@@ -171,93 +116,6 @@
                               <span class="font-semibold">{{ item.damageExpression }}</span>
                             </div>
                           </div>
-
-                          <div
-                            class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-80 sm:w-96 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
-                          >
-                            <div class="font-semibold mb-2 pb-1.5 border-b">
-                              {{ weapon.name }}
-                              <span class="font-normal opacity-70">· {{ weapon.damageType }}</span>
-                              @if (item.gripMode === 'versatile-two-handed') {
-                                <span class="font-normal opacity-70">· 2H Versatile</span>
-                              }
-                            </div>
-
-                            <div class="grid grid-cols-2 divide-x">
-                              <div class="pr-3 flex flex-col gap-1">
-                                <div
-                                  class="text-[11px] font-semibold uppercase tracking-wider opacity-65"
-                                >
-                                  Attack
-                                </div>
-                                <div class="font-mono text-sm font-semibold">
-                                  {{ formatAttackRoll(item.attackRollExpression) }}
-                                </div>
-                                <div class="flex items-center justify-between opacity-75">
-                                  <span>Ability</span>
-                                  <span>
-                                    {{ item.attackAbility }}
-                                    @if (item.isFinesseChoice) {
-                                      <span> (Finesse)</span>
-                                    }
-                                  </span>
-                                </div>
-                                <div class="flex items-center justify-between opacity-75">
-                                  <span>Ability mod</span>
-                                  <span class="font-mono">{{
-                                    formatModifier(item.attackAbilityModifier)
-                                  }}</span>
-                                </div>
-                                @for (
-                                  eff of attackEffectEntries();
-                                  track eff.sourceName + eff.formula
-                                ) {
-                                  <div class="flex items-center justify-between">
-                                    <span class="truncate opacity-80">{{ eff.sourceName }}</span>
-                                    <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
-                                      {{ eff.formula }}
-                                    </span>
-                                  </div>
-                                }
-                                @if (attackEffectBucket().flatBonus !== 0) {
-                                  <div class="flex items-center justify-between font-medium pt-0.5">
-                                    <span>Effects flat</span>
-                                    <span
-                                      class="font-mono"
-                                      [class]="
-                                        toneTextClass(
-                                          getAbilityTone(attackEffectBucket().flatBonus)
-                                        )
-                                      "
-                                    >
-                                      {{ formatFlatBonus(attackEffectBucket().flatBonus) }}
-                                    </span>
-                                  </div>
-                                }
-                              </div>
-
-                              <div class="pl-3 flex flex-col gap-1">
-                                <div
-                                  class="text-[11px] font-semibold uppercase tracking-wider opacity-65"
-                                >
-                                  Damage
-                                </div>
-                                <div class="font-mono text-sm font-semibold">
-                                  {{ item.damageExpression }}
-                                </div>
-                                <div class="flex items-center justify-between opacity-75">
-                                  <span>Ability</span>
-                                  <span>{{ item.damageAbility }}</span>
-                                </div>
-                                <div class="flex items-center justify-between opacity-75">
-                                  <span>Ability mod</span>
-                                  <span class="font-mono">{{
-                                    formatModifier(item.damageAbilityModifier)
-                                  }}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
                         </div>
                       }
                     }
@@ -280,8 +138,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
             @for (ability of abilities(); track ability.key) {
               <div
-                class="relative group py-2 px-2 rounded flex items-center justify-between text-sm border-b cursor-help hover:bg-white/5"
+                class="py-2 px-2 rounded flex items-center justify-between text-sm border-b cursor-help hover:bg-white/5"
                 [class]="toneCardBorderClass(ability.savingThrowTone)"
+                [appOverlayTooltip]="saveTooltip"
+                [appOverlayTooltipContext]="{ $implicit: ability }"
+                [appOverlayTooltipWidth]="240"
               >
                 <span>{{ ability.label }}</span>
                 <span
@@ -290,60 +151,6 @@
                 >
                   {{ ability.savingThrowFormatted }}
                 </span>
-
-                <div
-                  class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-60 rounded-lg border p-3 shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
-                >
-                  <div class="text-xs font-semibold mb-2">{{ ability.label }} Saving Throw</div>
-
-                  <div class="flex flex-col gap-1 text-xs">
-                    @for (entry of ability.savingThrow.breakdown; track entry.label) {
-                      <div class="flex items-center justify-between">
-                        <span class="opacity-80">{{ entry.label }}</span>
-                        <span
-                          class="font-mono"
-                          [class]="
-                            entry.kind === 'base'
-                              ? ''
-                              : entry.value > 0
-                                ? 'text-emerald-400'
-                                : entry.value < 0
-                                  ? 'text-rose-400'
-                                  : ''
-                          "
-                        >
-                          {{ entry.kind === 'base' ? entry.value : formatModifier(entry.value) }}
-                        </span>
-                      </div>
-                    }
-                    @for (eff of saveEffectEntries(); track eff.sourceName + eff.formula) {
-                      <div class="flex items-center justify-between">
-                        <span class="truncate opacity-80">{{ eff.sourceName }}</span>
-                        <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
-                          {{ eff.formula }}
-                        </span>
-                      </div>
-                    }
-                    @if (saveEffectBucket().flatBonus !== 0) {
-                      <div class="flex items-center justify-between font-medium pt-0.5">
-                        <span>Effects flat</span>
-                        <span
-                          class="font-mono"
-                          [class]="toneTextClass(getAbilityTone(saveEffectBucket().flatBonus))"
-                        >
-                          {{ formatFlatBonus(saveEffectBucket().flatBonus) }}
-                        </span>
-                      </div>
-                    }
-                  </div>
-
-                  <div
-                    class="mt-2 pt-2 border-t flex items-center justify-between text-xs font-semibold"
-                  >
-                    <span>Roll</span>
-                    <span class="font-mono">{{ ability.savingThrowRollWithEffects }}</span>
-                  </div>
-                </div>
               </div>
             }
           </div>
@@ -418,8 +225,11 @@
         <div class="flex flex-col divide-y text-sm">
           @for (skill of skills(); track skill.definition.id) {
             <div
-              class="relative group py-1.5 px-2 rounded flex items-center justify-between gap-2 hover:bg-white/5"
+              class="py-1.5 px-2 rounded flex items-center justify-between gap-2 hover:bg-white/5"
               [class]="skill.definition.isCustom ? 'cursor-pointer' : 'cursor-help'"
+              [appOverlayTooltip]="skillTooltip"
+              [appOverlayTooltipContext]="{ $implicit: skill }"
+              [appOverlayTooltipWidth]="224"
               (click)="openEditSkillModal(skill.definition)"
             >
               <div class="flex items-baseline gap-1.5 min-w-0">
@@ -445,42 +255,6 @@
                   {{ skill.formattedTotalBonus }}
                 </span>
               </div>
-
-              <div
-                class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full right-0 mb-2 z-30 w-56 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
-              >
-                <div class="font-semibold mb-1.5">{{ skill.definition.name }}</div>
-                <div class="flex items-center justify-between opacity-80">
-                  <span>Ability ({{ skill.abilityShortLabel }})</span>
-                  <span class="font-mono">{{ formatModifier(skill.abilityModifier) }}</span>
-                </div>
-                @for (eff of skillEffectEntries(); track eff.sourceName + eff.formula) {
-                  <div class="flex items-center justify-between mt-1">
-                    <span class="truncate opacity-80">{{ eff.sourceName }}</span>
-                    <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
-                      {{ eff.formula }}
-                    </span>
-                  </div>
-                }
-                @if (skillEffectBucket().flatBonus !== 0) {
-                  <div class="flex items-center justify-between font-medium mt-1">
-                    <span>Effects flat</span>
-                    <span
-                      class="font-mono"
-                      [class]="toneTextClass(getAbilityTone(skillEffectBucket().flatBonus))"
-                    >
-                      {{ formatFlatBonus(skillEffectBucket().flatBonus) }}
-                    </span>
-                  </div>
-                }
-                <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
-                  <span>Roll</span>
-                  <span class="font-mono">{{ skill.rollWithEffects }}</span>
-                </div>
-                @if (skill.definition.isCustom) {
-                  <div class="mt-1.5 text-[11px] opacity-60">Click to edit or delete</div>
-                }
-              </div>
             </div>
           }
         </div>
@@ -488,6 +262,213 @@
     </div>
   </div>
 }
+
+<ng-template #acTooltip>
+  <div class="font-semibold mb-1.5">Armor Class Breakdown</div>
+  <div class="flex items-center justify-between opacity-80">
+    <span>{{ armorClassBreakdown().baseArmorLabel }} (incl. DEX)</span>
+    <span class="font-mono">{{ armorClassBreakdown().baseArmorValue }}</span>
+  </div>
+  @for (eff of armorClassBreakdown().effects; track eff.label) {
+    <div class="flex items-center justify-between mt-1">
+      <span class="opacity-80">{{ eff.label }}</span>
+      <span class="font-mono" [class]="toneTextClass(getAbilityTone(eff.value))">
+        {{ formatModifier(eff.value) }}
+      </span>
+    </div>
+  }
+  <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
+    <span>Total AC</span>
+    <span class="font-mono">{{ armorClassBreakdown().total }}</span>
+  </div>
+</ng-template>
+
+<ng-template #abilityTooltip let-ability>
+  <div class="text-xs font-semibold mb-2">{{ ability.label }} Score Breakdown</div>
+  <div class="flex flex-col gap-1 text-xs">
+    @for (entry of ability.scoreCalc.breakdown; track entry.label) {
+      <div class="flex items-center justify-between">
+        <span class="opacity-80">{{ entry.label }}</span>
+        <span
+          class="font-mono"
+          [class]="
+            entry.kind === 'base'
+              ? ''
+              : entry.value > 0
+                ? 'text-emerald-400'
+                : entry.value < 0
+                  ? 'text-rose-400'
+                  : ''
+          "
+        >
+          {{ entry.kind === 'base' ? entry.value : formatModifier(entry.value) }}
+        </span>
+      </div>
+    }
+  </div>
+  <div class="mt-2 pt-2 border-t flex flex-col gap-1 text-xs">
+    <div class="flex items-center justify-between font-semibold">
+      <span>Total Score</span>
+      <span class="font-mono" [class]="toneTextClass(getAbilityTone(ability.scoreCalc.bonusDelta))">
+        {{ ability.scoreCalc.total }}
+      </span>
+    </div>
+    <div class="flex items-center justify-between opacity-85">
+      <span>Modifier</span>
+      <span class="font-mono">{{ formatModifier(ability.modifier) }}</span>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #weaponTooltip let-item let-weapon="weapon">
+  <div class="font-semibold mb-2 pb-1.5 border-b">
+    {{ weapon.name }}
+    <span class="font-normal opacity-70">· {{ weapon.damageType }}</span>
+    @if (item.gripMode === 'versatile-two-handed') {
+      <span class="font-normal opacity-70">· 2H Versatile</span>
+    }
+  </div>
+
+  <div class="grid grid-cols-2 divide-x">
+    <div class="pr-3 flex flex-col gap-1">
+      <div class="text-[11px] font-semibold uppercase tracking-wider opacity-65">Attack</div>
+      <div class="font-mono text-sm font-semibold">
+        {{ formatAttackRoll(item.attackRollExpression) }}
+      </div>
+      <div class="flex items-center justify-between opacity-75">
+        <span>Ability</span>
+        <span>
+          {{ item.attackAbility }}
+          @if (item.isFinesseChoice) {
+            <span> (Finesse)</span>
+          }
+        </span>
+      </div>
+      <div class="flex items-center justify-between opacity-75">
+        <span>Ability mod</span>
+        <span class="font-mono">{{ formatModifier(item.attackAbilityModifier) }}</span>
+      </div>
+      @for (eff of attackEffectEntries(); track eff.sourceName + eff.formula) {
+        <div class="flex items-center justify-between">
+          <span class="truncate opacity-80">{{ eff.sourceName }}</span>
+          <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
+            {{ eff.formula }}
+          </span>
+        </div>
+      }
+      @if (attackEffectBucket().flatBonus !== 0) {
+        <div class="flex items-center justify-between font-medium pt-0.5">
+          <span>Effects flat</span>
+          <span
+            class="font-mono"
+            [class]="toneTextClass(getAbilityTone(attackEffectBucket().flatBonus))"
+          >
+            {{ formatFlatBonus(attackEffectBucket().flatBonus) }}
+          </span>
+        </div>
+      }
+    </div>
+
+    <div class="pl-3 flex flex-col gap-1">
+      <div class="text-[11px] font-semibold uppercase tracking-wider opacity-65">Damage</div>
+      <div class="font-mono text-sm font-semibold">
+        {{ item.damageExpression }}
+      </div>
+      <div class="flex items-center justify-between opacity-75">
+        <span>Ability</span>
+        <span>{{ item.damageAbility }}</span>
+      </div>
+      <div class="flex items-center justify-between opacity-75">
+        <span>Ability mod</span>
+        <span class="font-mono">{{ formatModifier(item.damageAbilityModifier) }}</span>
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #saveTooltip let-ability>
+  <div class="text-xs font-semibold mb-2">{{ ability.label }} Saving Throw</div>
+
+  <div class="flex flex-col gap-1 text-xs">
+    @for (entry of ability.savingThrow.breakdown; track entry.label) {
+      <div class="flex items-center justify-between">
+        <span class="opacity-80">{{ entry.label }}</span>
+        <span
+          class="font-mono"
+          [class]="
+            entry.kind === 'base'
+              ? ''
+              : entry.value > 0
+                ? 'text-emerald-400'
+                : entry.value < 0
+                  ? 'text-rose-400'
+                  : ''
+          "
+        >
+          {{ entry.kind === 'base' ? entry.value : formatModifier(entry.value) }}
+        </span>
+      </div>
+    }
+    @for (eff of saveEffectEntries(); track eff.sourceName + eff.formula) {
+      <div class="flex items-center justify-between">
+        <span class="truncate opacity-80">{{ eff.sourceName }}</span>
+        <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
+          {{ eff.formula }}
+        </span>
+      </div>
+    }
+    @if (saveEffectBucket().flatBonus !== 0) {
+      <div class="flex items-center justify-between font-medium pt-0.5">
+        <span>Effects flat</span>
+        <span
+          class="font-mono"
+          [class]="toneTextClass(getAbilityTone(saveEffectBucket().flatBonus))"
+        >
+          {{ formatFlatBonus(saveEffectBucket().flatBonus) }}
+        </span>
+      </div>
+    }
+  </div>
+
+  <div class="mt-2 pt-2 border-t flex items-center justify-between text-xs font-semibold">
+    <span>Roll</span>
+    <span class="font-mono">{{ ability.savingThrowRollWithEffects }}</span>
+  </div>
+</ng-template>
+
+<ng-template #skillTooltip let-skill>
+  <div class="font-semibold mb-1.5">{{ skill.definition.name }}</div>
+  <div class="flex items-center justify-between opacity-80">
+    <span>Ability ({{ skill.abilityShortLabel }})</span>
+    <span class="font-mono">{{ formatModifier(skill.abilityModifier) }}</span>
+  </div>
+  @for (eff of skillEffectEntries(); track eff.sourceName + eff.formula) {
+    <div class="flex items-center justify-between mt-1">
+      <span class="truncate opacity-80">{{ eff.sourceName }}</span>
+      <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
+        {{ eff.formula }}
+      </span>
+    </div>
+  }
+  @if (skillEffectBucket().flatBonus !== 0) {
+    <div class="flex items-center justify-between font-medium mt-1">
+      <span>Effects flat</span>
+      <span
+        class="font-mono"
+        [class]="toneTextClass(getAbilityTone(skillEffectBucket().flatBonus))"
+      >
+        {{ formatFlatBonus(skillEffectBucket().flatBonus) }}
+      </span>
+    </div>
+  }
+  <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
+    <span>Roll</span>
+    <span class="font-mono">{{ skill.rollWithEffects }}</span>
+  </div>
+  @if (skill.definition.isCustom) {
+    <div class="mt-1.5 text-[11px] opacity-60">Click to edit or delete</div>
+  }
+</ng-template>
 
 @if (skillModalState(); as state) {
   <app-skill-modal

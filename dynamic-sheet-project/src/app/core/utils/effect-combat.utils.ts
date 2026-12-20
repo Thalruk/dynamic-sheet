@@ -1,3 +1,4 @@
+import { AbilityKey } from '../models/ability.model';
 import { ActiveEffectInstance } from '../models/effect.model';
 
 export interface EffectFormulaEntry {
@@ -12,9 +13,18 @@ export interface AggregatedFormulaBucket {
   readonly entries: readonly EffectFormulaEntry[];
 }
 
+export interface AbilityBonusBreakdownEntry {
+  readonly label: string;
+  readonly value: number;
+}
+
 export interface AggregatedEffects {
   readonly acBonus: number;
   readonly acBreakdown: readonly { label: string; value: number }[];
+  readonly abilityBonuses: Partial<Record<AbilityKey, number>>;
+  readonly abilityBonusBreakdowns: Partial<
+    Record<AbilityKey, readonly AbilityBonusBreakdownEntry[]>
+  >;
   readonly attack: AggregatedFormulaBucket;
   readonly save: AggregatedFormulaBucket;
   readonly skill: AggregatedFormulaBucket;
@@ -115,6 +125,8 @@ export function aggregateActiveEffects(
 
   let acBonus = 0;
   const acBreakdown: { label: string; value: number }[] = [];
+  const abilityBonuses: Partial<Record<AbilityKey, number>> = {};
+  const abilityBonusBreakdowns: Partial<Record<AbilityKey, AbilityBonusBreakdownEntry[]>> = {};
   const rawAttack: { sourceName: string; formula: string }[] = [];
   const rawSave: { sourceName: string; formula: string }[] = [];
   const rawSkill: { sourceName: string; formula: string }[] = [];
@@ -133,6 +145,23 @@ export function aggregateActiveEffects(
       acBreakdown.push({ label: effect.name, value });
     }
 
+    if (modifiers.abilityBonuses) {
+      for (const [key, rawVal] of Object.entries(modifiers.abilityBonuses)) {
+        if (typeof rawVal !== 'number' || !Number.isFinite(rawVal)) {
+          continue;
+        }
+        const value = Math.trunc(rawVal);
+        if (value === 0) {
+          continue;
+        }
+        const abilityKey = key as AbilityKey;
+        abilityBonuses[abilityKey] = (abilityBonuses[abilityKey] ?? 0) + value;
+        const list = abilityBonusBreakdowns[abilityKey] ?? [];
+        list.push({ label: effect.name, value });
+        abilityBonusBreakdowns[abilityKey] = list;
+      }
+    }
+
     if (modifiers.attackBonusFormula?.trim()) {
       rawAttack.push({ sourceName: effect.name, formula: modifiers.attackBonusFormula });
     }
@@ -147,6 +176,8 @@ export function aggregateActiveEffects(
   return {
     acBonus,
     acBreakdown,
+    abilityBonuses,
+    abilityBonusBreakdowns,
     attack: buildBucket(rawAttack),
     save: buildBucket(rawSave),
     skill: buildBucket(rawSkill),
