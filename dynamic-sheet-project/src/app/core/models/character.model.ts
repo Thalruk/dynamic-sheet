@@ -1,5 +1,5 @@
 import { AbilityKey } from './ability.model';
-import { ActiveEffectInstance, EffectDefinition } from './effect.model';
+import { ActiveEffectInstance } from './effect.model';
 import { SkillDefinition } from './skill.model';
 
 export type CharacterStats = Record<AbilityKey, number>;

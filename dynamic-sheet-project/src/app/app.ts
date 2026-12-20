@@ -19,14 +19,16 @@ import { SettingsTab } from './features/settings/components/settings-tab/setting
 import { EffectsTab } from './features/effects/components/effects-tab/effects-tab';
 
 const TAB_INDEX_BY_DIGIT: Readonly<Record<string, number>> = {
-  '1': 0,
-  '2': 1,
-  '3': 2,
-  '4': 3,
-  '5': 4,
+  '1': 0, // Characters
+  '2': 1, // General
+  '3': 2, // Equipment
+  '4': 3, // Spellcasting (currently disabled)
+  '5': 4, // Effects
+  '6': 5, // Settings
 };
 
-const ALWAYS_AVAILABLE_TAB_INDICES = new Set<number>([0, 4]);
+const ALWAYS_AVAILABLE_TAB_INDICES = new Set<number>([0, 5]);
+const DISABLED_TAB_INDICES = new Set<number>([3]);
 
 @Component({
   selector: 'app-root',
@@ -90,6 +92,10 @@ export class App {
   }
 
   private canSelectTab(index: number): boolean {
+    if (DISABLED_TAB_INDICES.has(index)) {
+      return false;
+    }
+
     return ALWAYS_AVAILABLE_TAB_INDICES.has(index) || this.hasActiveCharacter();
   }
 
