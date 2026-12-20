@@ -9,6 +9,36 @@
       </div>
     </div>
 
+    <section class="rounded-lg border p-4 flex flex-col gap-4 max-w-xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-semibold uppercase tracking-wider">Armor</h3>
+        @if (computedArmorClass(); as ac) {
+          <span class="text-xs font-mono px-2 py-0.5 rounded border">AC: {{ ac }}</span>
+        }
+      </div>
+
+      <app-equipment-slot
+        controlId="character-armor"
+        label="Body Armor"
+        [options]="armorOptions"
+        [selectedId]="equippedArmor()?.id ?? null"
+        (selectedIdChange)="onArmorChange($event)"
+      />
+
+      @if (equippedArmor(); as armor) {
+        <div class="text-xs opacity-75 flex flex-wrap gap-x-4 gap-y-1">
+          <span>Type: {{ armor.armorClassType }}</span>
+          <span>Weight: {{ armor.weight }}</span>
+          @if (armor.strengthRequirement) {
+            <span>STR req: {{ armor.strengthRequirement }}</span>
+          }
+          @if (armor.stealthDisadvantage) {
+            <span>Stealth disadvantage</span>
+          }
+        </div>
+      }
+    </section>
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
       @for (setView of resolvedSets(); track setView.setNumber) {
         <section class="rounded-lg border p-4 flex flex-col gap-4">
@@ -24,7 +54,9 @@
               [selectedId]="setView.leftHand.weapon?.id ?? null"
               [lockedText]="
                 setView.leftHand.lockedByTwoHanded
-                  ? 'Occupied by ' + setView.leftHand.weapon?.name + ' (2H)'
+                  ? 'Occupied by ' +
+                    (setView.leftHand.weapon?.name ?? 'Two-handed weapon') +
+                    ' (2H)'
                   : null
               "
               (selectedIdChange)="onHandChange(setView.setNumber, 'left', $event)"
@@ -37,7 +69,9 @@
               [selectedId]="setView.rightHand.weapon?.id ?? null"
               [lockedText]="
                 setView.rightHand.lockedByTwoHanded
-                  ? 'Occupied by ' + setView.rightHand.weapon?.name + ' (2H)'
+                  ? 'Occupied by ' +
+                    (setView.rightHand.weapon?.name ?? 'Two-handed weapon') +
+                    ' (2H)'
                   : null
               "
               (selectedIdChange)="onHandChange(setView.setNumber, 'right', $event)"

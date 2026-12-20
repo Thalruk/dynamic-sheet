@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { BUILTIN_ARMORS } from '../../../../core/data/builtin-armors';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import { AbilityModifiersMap } from '../../../../core/models/ability.model';
 import {
@@ -6,12 +7,13 @@ import {
   createEmptyWeaponSets,
   WeaponSetSlots,
 } from '../../../../core/models/character.model';
-import { WeaponDefinition } from '../../../../core/models/item.model';
+import { ArmorDefinition, WeaponDefinition } from '../../../../core/models/item.model';
 import {
   CharacterService,
   WeaponHand,
   WeaponSetNumber,
 } from '../../../../core/services/character.service';
+import { computeArmorClass } from '../../../../core/utils/armor-combat.utils';
 import { computeAbilityModifiers } from '../../../../core/utils/character-roll.utils';
 import {
   EvaluatedWeaponAttack,
@@ -19,6 +21,7 @@ import {
   isTwoHandedWeapon,
 } from '../../../../core/utils/weapon-combat.utils';
 import { EquipmentOption, EquipmentSlotSelect } from '../equipment-slot/equipment-slot';
+
 export interface ResolvedHandSlot {
   weapon: WeaponDefinition | null;
   lockedByTwoHanded: boolean;
@@ -41,17 +44,45 @@ export class EquipmentTab {
   protected readonly characterService = inject(CharacterService);
   protected readonly character = this.characterService.activeCharacter;
   protected readonly weapons: readonly WeaponDefinition[] = BUILTIN_WEAPONS;
+  protected readonly armors: readonly ArmorDefinition[] = BUILTIN_ARMORS;
 
   private readonly weaponById = computed(
     () => new Map<string, WeaponDefinition>(this.weapons.map((weapon) => [weapon.id, weapon])),
   );
+
+  private readonly armorById = computed(
+    () => new Map<string, ArmorDefinition>(this.armors.map((armor) => [armor.id, armor])),
+  );
+
   protected readonly weaponOptions: readonly EquipmentOption[] = this.weapons.map((weapon) => ({
     id: weapon.id,
-    label: `${weapon.name} (${weapon.damageDice})`,
+    label: weapon.damageDice ? `${weapon.name} (${weapon.damageDice})` : weapon.name,
   }));
+
+  protected readonly armorOptions: readonly EquipmentOption[] = this.armors.map((armor) => ({
+    id: armor.id,
+    label: `${armor.name} (${armor.armorClassBase}${
+      armor.dexCap === null ? ' + DEX' : armor.dexCap > 0 ? ` + DEX max ${armor.dexCap}` : ''
+    })`,
+  }));
+
   private readonly abilityModifiers = computed<AbilityModifiersMap | null>(() => {
     const currentChar = this.character();
     return currentChar ? computeAbilityModifiers(currentChar.stats) : null;
+  });
+
+  protected readonly equippedArmor = computed<ArmorDefinition | null>(() => {
+    const armorId = this.character()?.armorId ?? null;
+    return armorId ? (this.armorById().get(armorId) ?? null) : null;
+  });
+
+  protected readonly computedArmorClass = computed<number | null>(() => {
+    const modifiers = this.abilityModifiers();
+    if (!modifiers) {
+      return null;
+    }
+
+    return computeArmorClass(this.equippedArmor(), modifiers.DEXTERITY ?? 0);
   });
 
   protected readonly resolvedSets = computed<ResolvedWeaponSetView[]>(() => {
@@ -85,6 +116,16 @@ export class EquipmentTab {
       isTwoHandedWeapon(selectedWeapon),
     );
   }
+
+  protected onArmorChange(armorId: string | null): void {
+    const currentChar = this.character();
+    if (!currentChar) {
+      return;
+    }
+
+    this.characterService.setCharacterArmor(currentChar.id, armorId);
+  }
+
   private resolveSet(
     setNumber: WeaponSetNumber,
     slots: WeaponSetSlots,

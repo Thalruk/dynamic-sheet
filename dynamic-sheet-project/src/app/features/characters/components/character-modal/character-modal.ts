@@ -151,6 +151,7 @@ export class CharacterModal implements OnInit, OnDestroy {
       armorClass,
       stats: { ...currentForm.stats },
       weaponSets: existing?.weaponSets,
+      armorId: existing?.armorId ?? null,
       notes: existing?.notes,
       customSkills: existing?.customSkills,
     };

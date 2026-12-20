@@ -59,6 +59,21 @@ export interface ResolvedWeaponAbility {
   readonly isFinesseChoice: boolean;
 }
 
+export type ArmorCategory = 'light' | 'medium' | 'heavy' | 'shield';
+
+export interface ArmorDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly category: ItemCategory.Armor;
+  readonly source: ItemSource.Builtin;
+  readonly armorClassBase: number;
+  readonly armorClassType: ArmorCategory;
+  readonly dexCap: number | null; // null = no limit, 2 = max +2, 0 = no DEX
+  readonly strengthRequirement?: number;
+  readonly stealthDisadvantage?: boolean;
+  readonly weight: number;
+}
+
 export function hasWeaponProperty(
   weapon: Pick<WeaponDefinition, 'properties'>,
   property: WeaponProperty,

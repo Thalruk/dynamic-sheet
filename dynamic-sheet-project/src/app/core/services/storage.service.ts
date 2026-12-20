@@ -146,6 +146,7 @@ export function normalizeCharacter(raw: unknown): Character | null {
   const weaponSets = normalizeWeaponSets(raw['weaponSets']);
   const notes = typeof raw['notes'] === 'string' ? raw['notes'] : '';
   const customSkills = normalizeCustomSkills(raw['customSkills']);
+  const armorId = normalizeNullableString(raw['armorId']);
 
   return {
     id,
@@ -156,6 +157,7 @@ export function normalizeCharacter(raw: unknown): Character | null {
     armorClass,
     stats,
     weaponSets,
+    armorId,
     notes,
     customSkills,
   };

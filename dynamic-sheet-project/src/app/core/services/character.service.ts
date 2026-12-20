@@ -134,6 +134,18 @@ export class CharacterService {
     });
   }
 
+  public setCharacterArmor(characterId: string, armorId: string | null): void {
+    const target = this.findCharacterById(characterId);
+    if (!target || target.armorId === armorId) {
+      return;
+    }
+
+    this.updateCharacter({
+      ...target,
+      armorId,
+    });
+  }
+
   private findCharacterById(characterId: string): Character | undefined {
     return this.characters().find((character) => character.id === characterId);
   }

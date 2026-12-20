@@ -34,6 +34,7 @@ export interface Character {
   armorClass: number;
   stats: CharacterStats;
   weaponSets?: CharacterWeaponSets;
+  armorId: string | null;
   notes?: string;
   customSkills?: SkillDefinition[];
 }
