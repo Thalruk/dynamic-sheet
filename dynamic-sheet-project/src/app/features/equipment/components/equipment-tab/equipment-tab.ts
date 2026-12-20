@@ -18,6 +18,10 @@ import { computeArmorClass } from '../../../../core/utils/armor-combat.utils';
 import { getAbilityModifier } from '../../../../core/utils/character-roll.utils';
 import { aggregateActiveEffects } from '../../../../core/utils/effect-combat.utils';
 import {
+  BUILTIN_WEAPON_BY_ID,
+  findBuiltinArmor,
+} from '../../../../core/utils/equipment-lookup.utils';
+import {
   EvaluatedWeaponAttack,
   evaluateWeaponSet,
   isTwoHandedWeapon,
@@ -47,14 +51,6 @@ export class EquipmentTab {
   protected readonly character = this.characterService.activeCharacter;
   protected readonly weapons: readonly WeaponDefinition[] = BUILTIN_WEAPONS;
   protected readonly armors: readonly ArmorDefinition[] = BUILTIN_ARMORS;
-
-  private readonly weaponById = computed(
-    () => new Map<string, WeaponDefinition>(this.weapons.map((weapon) => [weapon.id, weapon])),
-  );
-
-  private readonly armorById = computed(
-    () => new Map<string, ArmorDefinition>(this.armors.map((armor) => [armor.id, armor])),
-  );
 
   protected readonly weaponOptions: readonly EquipmentOption[] = this.weapons.map((weapon) => ({
     id: weapon.id,
@@ -86,10 +82,9 @@ export class EquipmentTab {
     return modifiers;
   });
 
-  protected readonly equippedArmor = computed<ArmorDefinition | null>(() => {
-    const armorId = this.character()?.armorId ?? null;
-    return armorId ? (this.armorById().get(armorId) ?? null) : null;
-  });
+  protected readonly equippedArmor = computed<ArmorDefinition | null>(() =>
+    findBuiltinArmor(this.character()?.armorId),
+  );
 
   protected readonly computedArmorClass = computed<number | null>(() => {
     const currentChar = this.character();
@@ -137,7 +132,7 @@ export class EquipmentTab {
       return;
     }
 
-    const selectedWeapon = weaponId ? (this.weaponById().get(weaponId) ?? null) : null;
+    const selectedWeapon = weaponId ? (BUILTIN_WEAPON_BY_ID.get(weaponId) ?? null) : null;
 
     this.characterService.setCharacterHandWeapon(
       currentChar.id,
@@ -162,10 +157,11 @@ export class EquipmentTab {
     slots: WeaponSetSlots,
     modifiers: AbilityModifiersMap,
   ): ResolvedWeaponSetView {
-    const byId = this.weaponById();
-    const leftWeapon = slots.leftHandWeaponId ? (byId.get(slots.leftHandWeaponId) ?? null) : null;
+    const leftWeapon = slots.leftHandWeaponId
+      ? (BUILTIN_WEAPON_BY_ID.get(slots.leftHandWeaponId) ?? null)
+      : null;
     const rightWeapon = slots.rightHandWeaponId
-      ? (byId.get(slots.rightHandWeaponId) ?? null)
+      ? (BUILTIN_WEAPON_BY_ID.get(slots.rightHandWeaponId) ?? null)
       : null;
 
     const leftIsTwoHanded = isTwoHandedWeapon(leftWeapon);
@@ -181,7 +177,7 @@ export class EquipmentTab {
       ? { weapon: twoHandedWeapon, lockedByTwoHanded: !rightIsTwoHanded }
       : { weapon: rightWeapon, lockedByTwoHanded: false };
 
-    const evaluatedSet = evaluateWeaponSet(setNumber, slots, modifiers, byId);
+    const evaluatedSet = evaluateWeaponSet(setNumber, slots, modifiers, BUILTIN_WEAPON_BY_ID);
     const weaponSummaries = evaluatedSet.attacks.filter(
       (attack): attack is EvaluatedWeaponAttack & { weapon: WeaponDefinition } =>
         attack.weapon !== null,

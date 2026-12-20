@@ -1,5 +1,6 @@
 import { AbilityKey } from '../models/ability.model';
 import { ActiveEffectInstance } from '../models/effect.model';
+import { normalizeIntIfPresent } from './record-normalization.utils';
 
 export interface EffectFormulaEntry {
   readonly sourceName: string;
@@ -135,23 +136,16 @@ export function aggregateActiveEffects(
     const effect = instance.snapshot;
     const modifiers = effect.modifiers;
 
-    if (
-      typeof modifiers.acBonus === 'number' &&
-      Number.isFinite(modifiers.acBonus) &&
-      modifiers.acBonus !== 0
-    ) {
-      const value = Math.trunc(modifiers.acBonus);
-      acBonus += value;
-      acBreakdown.push({ label: effect.name, value });
+    const parsedAc = normalizeIntIfPresent(modifiers.acBonus);
+    if (parsedAc !== undefined && parsedAc !== 0) {
+      acBonus += parsedAc;
+      acBreakdown.push({ label: effect.name, value: parsedAc });
     }
 
     if (modifiers.abilityBonuses) {
       for (const [key, rawVal] of Object.entries(modifiers.abilityBonuses)) {
-        if (typeof rawVal !== 'number' || !Number.isFinite(rawVal)) {
-          continue;
-        }
-        const value = Math.trunc(rawVal);
-        if (value === 0) {
+        const value = normalizeIntIfPresent(rawVal);
+        if (value === undefined || value === 0) {
           continue;
         }
         const abilityKey = key as AbilityKey;

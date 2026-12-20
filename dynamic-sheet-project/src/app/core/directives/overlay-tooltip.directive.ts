@@ -93,6 +93,9 @@ export class OverlayTooltipDirective implements OnDestroy {
   public readonly disabled = input<boolean>(false, {
     alias: 'appOverlayTooltipDisabled',
   });
+  public readonly interactive = input<boolean>(false, {
+    alias: 'appOverlayTooltipInteractive',
+  });
 
   private readonly overlay = inject(Overlay);
   private readonly positionBuilder = inject(OverlayPositionBuilder);
@@ -116,11 +119,13 @@ export class OverlayTooltipDirective implements OnDestroy {
         .withViewportMargin(16)
         .withPush(true);
 
+      const panelClasses = this.interactive() ? [] : ['pointer-events-none'];
+
       this.overlayRef = this.overlay.create({
         positionStrategy,
         scrollStrategy: this.overlay.scrollStrategies.reposition(),
         hasBackdrop: false,
-        panelClass: 'pointer-events-none',
+        panelClass: panelClasses,
       });
     }
 

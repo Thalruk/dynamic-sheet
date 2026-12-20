@@ -50,6 +50,14 @@ export const ABILITY_FIELDS: readonly AbilityFieldDefinition[] = [
   { key: AbilityKey.Charisma, label: 'Charisma', shortLabel: 'CHA' },
 ];
 
+export const ABILITY_SHORT_LABEL_BY_KEY: ReadonlyMap<AbilityKey, string> = new Map(
+  ABILITY_FIELDS.map((field) => [field.key, field.shortLabel]),
+);
+
+export function getAbilityShortLabel(key: AbilityKey | string): string {
+  return ABILITY_SHORT_LABEL_BY_KEY.get(key as AbilityKey) ?? String(key);
+}
+
 export function createDefaultStats(baseValue = 10): CharacterStats {
   return {
     [AbilityKey.Strength]: baseValue,

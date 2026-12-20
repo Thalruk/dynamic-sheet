@@ -17,6 +17,31 @@ export function normalizeFiniteInt(value: unknown, fallback: number, min?: numbe
   return min !== undefined ? Math.max(min, intVal) : intVal;
 }
 
+export function normalizeIntIfPresent(value: unknown, min?: number): number | undefined {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      return undefined;
+    }
+    const intVal = Math.trunc(value);
+    return min !== undefined ? Math.max(min, intVal) : intVal;
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return undefined;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      return undefined;
+    }
+    const intVal = Math.trunc(parsed);
+    return min !== undefined ? Math.max(min, intVal) : intVal;
+  }
+
+  return undefined;
+}
+
 export function normalizeOptionalString(value: unknown): string | undefined {
   if (typeof value !== 'string') {
     return undefined;
@@ -41,12 +66,9 @@ function normalizeAbilityBonuses(raw: unknown): Partial<Record<AbilityKey, numbe
     if (!VALID_ABILITY_KEYS.has(key)) {
       continue;
     }
-    if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) {
-      continue;
-    }
 
-    const parsed = normalizeFiniteInt(value, 0);
-    if (parsed !== 0) {
+    const parsed = normalizeIntIfPresent(value);
+    if (parsed !== undefined && parsed !== 0) {
       result[key as AbilityKey] = parsed;
     }
   }
@@ -56,12 +78,7 @@ function normalizeAbilityBonuses(raw: unknown): Partial<Record<AbilityKey, numbe
 
 export function normalizeEffectModifiers(raw: unknown): EffectModifiers {
   const record = isRecord(raw) ? raw : {};
-  const rawAc = record['acBonus'];
-  const acBonus =
-    typeof rawAc === 'number' || (typeof rawAc === 'string' && rawAc.trim() !== '')
-      ? normalizeFiniteInt(rawAc, 0)
-      : undefined;
-
+  const acBonus = normalizeIntIfPresent(record['acBonus']);
   const attackBonusFormula = normalizeOptionalString(record['attackBonusFormula']);
   const saveBonusFormula = normalizeOptionalString(record['saveBonusFormula']);
   const skillBonusFormula = normalizeOptionalString(record['skillBonusFormula']);

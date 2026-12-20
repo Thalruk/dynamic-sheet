@@ -1,15 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ABILITY_FIELDS } from '../../../../core/models/character.model';
+import { getAbilityShortLabel } from '../../../../core/models/character.model';
 import { ActiveEffectInstance, EffectDefinition } from '../../../../core/models/effect.model';
 import { CharacterService } from '../../../../core/services/character.service';
 import { EffectsCatalogService } from '../../../../core/services/effects-catalog.service';
 import { EffectModal } from '../effect-modal/effect-modal';
 
 type EffectModalState = { mode: 'create' } | { mode: 'edit'; effect: EffectDefinition } | null;
-
-const ABILITY_SHORT_LABEL_BY_KEY = new Map(
-  ABILITY_FIELDS.map((field) => [field.key, field.shortLabel]),
-);
 
 @Component({
   selector: 'app-effects-tab',
@@ -131,9 +127,7 @@ export class EffectsTab {
     if (m.abilityBonuses) {
       for (const [key, val] of Object.entries(m.abilityBonuses)) {
         if (typeof val === 'number' && val !== 0) {
-          const shortLabel =
-            ABILITY_SHORT_LABEL_BY_KEY.get(key as keyof typeof m.abilityBonuses) ?? key;
-          parts.push(`${shortLabel} ${val > 0 ? `+${val}` : val}`);
+          parts.push(`${getAbilityShortLabel(key)} ${val > 0 ? `+${val}` : val}`);
         }
       }
     }
