@@ -1,11 +1,13 @@
 import { Component, computed, effect, inject, OnDestroy, signal } from '@angular/core';
+import { BUILTIN_ARMORS } from '../../../../core/data/builtin-armors';
 import { BUILTIN_SKILLS } from '../../../../core/data/builtin-skills';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 import { ABILITY_FIELDS } from '../../../../core/models/character.model';
-import { WeaponDefinition } from '../../../../core/models/item.model';
+import { ArmorDefinition, WeaponDefinition } from '../../../../core/models/item.model';
 import { EvaluatedSkill, SkillDefinition } from '../../../../core/models/skill.model';
 import { CharacterService, WeaponSetNumber } from '../../../../core/services/character.service';
+import { computeArmorClass } from '../../../../core/utils/armor-combat.utils';
 import {
   buildAbilityScoreCalculation,
   buildSavingThrowRoll,
@@ -72,6 +74,10 @@ export class GeneralTab implements OnDestroy {
     BUILTIN_WEAPONS.map((weapon) => [weapon.id, weapon]),
   );
 
+  private readonly armorById = new Map<string, ArmorDefinition>(
+    BUILTIN_ARMORS.map((armor) => [armor.id, armor]),
+  );
+
   constructor() {
     effect(() => {
       const current = this.character();
@@ -95,6 +101,21 @@ export class GeneralTab implements OnDestroy {
   public ngOnDestroy(): void {
     this.flushNotesSave();
   }
+
+  protected readonly equippedArmor = computed<ArmorDefinition | null>(() => {
+    const armorId = this.character()?.armorId ?? null;
+    return armorId ? (this.armorById.get(armorId) ?? null) : null;
+  });
+
+  protected readonly computedArmorClass = computed<number>(() => {
+    const current = this.character();
+    if (!current) {
+      return 10;
+    }
+
+    const modifiers = computeAbilityModifiers(current.stats);
+    return computeArmorClass(this.equippedArmor(), modifiers[AbilityKey.Dexterity] ?? 0);
+  });
 
   protected readonly abilities = computed<AbilityRow[]>(() => {
     const current = this.character();

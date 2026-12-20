@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { BUILTIN_ARMORS } from '../../../../core/data/builtin-armors';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
-import { AbilityModifiersMap } from '../../../../core/models/ability.model';
+import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 import {
   CharacterWeaponSets,
   createEmptyWeaponSets,
@@ -82,7 +82,17 @@ export class EquipmentTab {
       return null;
     }
 
-    return computeArmorClass(this.equippedArmor(), modifiers.DEXTERITY ?? 0);
+    return computeArmorClass(this.equippedArmor(), modifiers[AbilityKey.Dexterity] ?? 0);
+  });
+
+  protected readonly strengthRequirementWarning = computed<boolean>(() => {
+    const currentChar = this.character();
+    const armor = this.equippedArmor();
+    if (!currentChar || !armor?.strengthRequirement) {
+      return false;
+    }
+
+    return currentChar.stats[AbilityKey.Strength] < armor.strengthRequirement;
   });
 
   protected readonly resolvedSets = computed<ResolvedWeaponSetView[]>(() => {
