@@ -1,5 +1,5 @@
 @if (character(); as char) {
-  <div class="mx-auto w-full max-w-7xl p-4 sm:p-6 flex flex-col gap-6">
+  <div class="w-full max-w-none p-4 sm:p-6 flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
       <div>
         <h2 class="text-2xl font-semibold leading-tight">{{ char.name }}</h2>
@@ -18,15 +18,39 @@
             <span class="opacity-75 ml-1">(+{{ char.hitPoints.temporary }} temp)</span>
           }
         </div>
-        <div class="px-3.5 py-1.5 rounded border">
+        <div class="relative group px-3.5 py-1.5 rounded border cursor-help">
           <span class="opacity-75">AC:</span>
           <span class="font-semibold ml-1">{{ computedArmorClass() }}</span>
+
+          <div
+            class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute top-full right-0 mt-2 z-30 w-64 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
+          >
+            <div class="font-semibold mb-1.5">Armor Class Breakdown</div>
+            <div class="flex items-center justify-between opacity-80">
+              <span>{{ armorClassBreakdown().baseArmorLabel }} (incl. DEX)</span>
+              <span class="font-mono">{{ armorClassBreakdown().baseArmorValue }}</span>
+            </div>
+            @for (eff of armorClassBreakdown().effects; track eff.label) {
+              <div class="flex items-center justify-between mt-1">
+                <span class="opacity-80">{{ eff.label }}</span>
+                <span class="font-mono" [class]="toneTextClass(getAbilityTone(eff.value))">
+                  {{ formatModifier(eff.value) }}
+                </span>
+              </div>
+            }
+            <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
+              <span>Total AC</span>
+              <span class="font-mono">{{ armorClassBreakdown().total }}</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <div class="lg:col-span-5 flex flex-col gap-6">
+    <div
+      class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[minmax(360px,420px)_minmax(0,1fr)_minmax(300px,360px)] gap-6 items-start"
+    >
+      <div class="flex flex-col gap-6">
         <section class="rounded-lg border p-4">
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80 mb-3">
             Ability Scores
@@ -134,7 +158,9 @@
                                 class="font-sans text-[11px] uppercase tracking-wider opacity-65"
                                 >Attack</span
                               >
-                              <span class="opacity-90">{{ item.attackRollExpression }}</span>
+                              <span class="opacity-90">{{
+                                formatAttackRoll(item.attackRollExpression)
+                              }}</span>
                             </div>
 
                             <div class="flex items-baseline gap-1.5 font-mono">
@@ -158,7 +184,6 @@
                             </div>
 
                             <div class="grid grid-cols-2 divide-x">
-                              <!-- Left column: Attack -->
                               <div class="pr-3 flex flex-col gap-1">
                                 <div
                                   class="text-[11px] font-semibold uppercase tracking-wider opacity-65"
@@ -166,7 +191,7 @@
                                   Attack
                                 </div>
                                 <div class="font-mono text-sm font-semibold">
-                                  {{ item.attackRollExpression }}
+                                  {{ formatAttackRoll(item.attackRollExpression) }}
                                 </div>
                                 <div class="flex items-center justify-between opacity-75">
                                   <span>Ability</span>
@@ -183,9 +208,34 @@
                                     formatModifier(item.attackAbilityModifier)
                                   }}</span>
                                 </div>
+                                @for (
+                                  eff of attackEffectEntries();
+                                  track eff.sourceName + eff.formula
+                                ) {
+                                  <div class="flex items-center justify-between">
+                                    <span class="truncate opacity-80">{{ eff.sourceName }}</span>
+                                    <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
+                                      {{ eff.formula }}
+                                    </span>
+                                  </div>
+                                }
+                                @if (attackEffectBucket().flatBonus !== 0) {
+                                  <div class="flex items-center justify-between font-medium pt-0.5">
+                                    <span>Effects flat</span>
+                                    <span
+                                      class="font-mono"
+                                      [class]="
+                                        toneTextClass(
+                                          getAbilityTone(attackEffectBucket().flatBonus)
+                                        )
+                                      "
+                                    >
+                                      {{ formatFlatBonus(attackEffectBucket().flatBonus) }}
+                                    </span>
+                                  </div>
+                                }
                               </div>
 
-                              <!-- Right column: Damage -->
                               <div class="pl-3 flex flex-col gap-1">
                                 <div
                                   class="text-[11px] font-semibold uppercase tracking-wider opacity-65"
@@ -238,7 +288,7 @@
                   class="font-mono font-medium"
                   [class]="toneTextClass(ability.savingThrowTone)"
                 >
-                  {{ formatModifier(ability.savingThrow.total) }}
+                  {{ ability.savingThrowFormatted }}
                 </span>
 
                 <div
@@ -266,13 +316,32 @@
                         </span>
                       </div>
                     }
+                    @for (eff of saveEffectEntries(); track eff.sourceName + eff.formula) {
+                      <div class="flex items-center justify-between">
+                        <span class="truncate opacity-80">{{ eff.sourceName }}</span>
+                        <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
+                          {{ eff.formula }}
+                        </span>
+                      </div>
+                    }
+                    @if (saveEffectBucket().flatBonus !== 0) {
+                      <div class="flex items-center justify-between font-medium pt-0.5">
+                        <span>Effects flat</span>
+                        <span
+                          class="font-mono"
+                          [class]="toneTextClass(getAbilityTone(saveEffectBucket().flatBonus))"
+                        >
+                          {{ formatFlatBonus(saveEffectBucket().flatBonus) }}
+                        </span>
+                      </div>
+                    }
                   </div>
 
                   <div
                     class="mt-2 pt-2 border-t flex items-center justify-between text-xs font-semibold"
                   >
                     <span>Roll</span>
-                    <span class="font-mono">{{ ability.savingThrow.rollExpression }}</span>
+                    <span class="font-mono">{{ ability.savingThrowRollWithEffects }}</span>
                   </div>
                 </div>
               </div>
@@ -281,23 +350,60 @@
         </section>
       </div>
 
-      <aside class="lg:col-span-3 rounded-lg border p-4 flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">Session Notes</h3>
-          <span class="text-xs opacity-60">Saved on character</span>
-        </div>
+      <aside class="lg:col-span-2 xl:col-span-1 flex flex-col gap-6">
+        <section class="rounded-lg border p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">Session Notes</h3>
+            <span class="text-xs opacity-60">Saved on character</span>
+          </div>
 
-        <textarea
-          rows="22"
-          class="w-full rounded border bg-transparent p-3 text-sm leading-relaxed resize-y focus:outline-none"
-          placeholder="Write session notes, clues, combat reminders, NPCs..."
-          [value]="notes()"
-          (input)="onNotesInput($any($event.target).value)"
-          (blur)="flushNotesSave()"
-        ></textarea>
+          <textarea
+            rows="20"
+            class="w-full rounded border bg-transparent p-3 text-sm leading-relaxed resize-y focus:outline-none"
+            placeholder="Write session notes, clues, combat reminders, NPCs..."
+            [value]="notes()"
+            (input)="onNotesInput($any($event.target).value)"
+            (blur)="flushNotesSave()"
+          ></textarea>
+        </section>
+
+        <section class="rounded-lg border p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">
+              Active Effects
+            </h3>
+            <span class="text-xs opacity-60">{{ activeEffects().length }}</span>
+          </div>
+
+          @if (activeEffects().length === 0) {
+            <div class="text-xs opacity-65">No active effects.</div>
+          } @else {
+            <div class="flex flex-col divide-y text-xs">
+              @for (inst of activeEffects(); track inst.instanceId) {
+                <div class="py-1.5 flex flex-col gap-0.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-medium truncate">{{ inst.snapshot.name }}</span>
+                    @if (inst.snapshot.isCustom) {
+                      <span
+                        class="text-[10px] font-semibold uppercase tracking-wider px-1 py-0.5 rounded border border-amber-400/40 bg-amber-400/10 text-amber-300 shrink-0"
+                      >
+                        CUSTOM
+                      </span>
+                    }
+                  </div>
+                  <div class="flex flex-wrap gap-x-2 gap-y-0.5 font-mono">
+                    @for (seg of formatEffectSegments(inst); track seg.text) {
+                      <span [class]="toneTextClass(seg.tone)">{{ seg.text }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
       </aside>
 
-      <aside class="lg:col-span-4 rounded-lg border p-4 flex flex-col gap-2">
+      <aside class="rounded-lg border p-4 flex flex-col gap-2">
         <div class="flex items-center justify-between mb-1">
           <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">Skills</h3>
           <button
@@ -310,56 +416,73 @@
         </div>
 
         <div class="flex flex-col divide-y text-sm">
-          <div class="flex flex-col divide-y text-sm">
-            @for (skill of skills(); track skill.definition.id) {
-              <div
-                class="relative group py-1.5 px-2 rounded flex items-center justify-between gap-2 hover:bg-white/5"
-                [class]="skill.definition.isCustom ? 'cursor-pointer' : 'cursor-help'"
-                (click)="openEditSkillModal(skill.definition)"
-              >
-                <div class="flex items-baseline gap-1.5 min-w-0">
-                  <span class="truncate">{{ skill.definition.name }}</span>
-                  <span class="text-[11px] uppercase opacity-55 shrink-0">
-                    ({{ skill.abilityShortLabel }})
-                  </span>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                  @if (skill.definition.isCustom) {
-                    <span
-                      class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-400/40 bg-amber-400/10 text-amber-300"
-                    >
-                      CUSTOM
-                    </span>
-                  }
-
-                  <span
-                    class="font-mono font-medium"
-                    [class]="toneTextClass(getSkillTone(skill.bonus))"
-                  >
-                    {{ skill.formattedBonus }}
-                  </span>
-                </div>
-
-                <div
-                  class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full right-0 mb-2 z-30 w-56 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
-                >
-                  <div class="font-semibold mb-1.5">{{ skill.definition.name }}</div>
-                  <div class="flex items-center justify-between opacity-80">
-                    <span>Ability ({{ skill.abilityShortLabel }})</span>
-                    <span class="font-mono">{{ formatModifier(skill.abilityModifier) }}</span>
-                  </div>
-                  <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
-                    <span>Roll</span>
-                    <span class="font-mono">{{ skill.rollExpression }}</span>
-                  </div>
-                  @if (skill.definition.isCustom) {
-                    <div class="mt-1.5 text-[11px] opacity-60">Click to edit or delete</div>
-                  }
-                </div>
+          @for (skill of skills(); track skill.definition.id) {
+            <div
+              class="relative group py-1.5 px-2 rounded flex items-center justify-between gap-2 hover:bg-white/5"
+              [class]="skill.definition.isCustom ? 'cursor-pointer' : 'cursor-help'"
+              (click)="openEditSkillModal(skill.definition)"
+            >
+              <div class="flex items-baseline gap-1.5 min-w-0">
+                <span class="truncate">{{ skill.definition.name }}</span>
+                <span class="text-[11px] uppercase opacity-55 shrink-0">
+                  ({{ skill.abilityShortLabel }})
+                </span>
               </div>
-            }
-          </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                @if (skill.definition.isCustom) {
+                  <span
+                    class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-400/40 bg-amber-400/10 text-amber-300"
+                  >
+                    CUSTOM
+                  </span>
+                }
+
+                <span
+                  class="font-mono font-medium"
+                  [class]="toneTextClass(getSkillTone(skill.totalBonus))"
+                >
+                  {{ skill.formattedTotalBonus }}
+                </span>
+              </div>
+
+              <div
+                class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute bottom-full right-0 mb-2 z-30 w-56 rounded-lg border p-3 text-xs shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)]"
+              >
+                <div class="font-semibold mb-1.5">{{ skill.definition.name }}</div>
+                <div class="flex items-center justify-between opacity-80">
+                  <span>Ability ({{ skill.abilityShortLabel }})</span>
+                  <span class="font-mono">{{ formatModifier(skill.abilityModifier) }}</span>
+                </div>
+                @for (eff of skillEffectEntries(); track eff.sourceName + eff.formula) {
+                  <div class="flex items-center justify-between mt-1">
+                    <span class="truncate opacity-80">{{ eff.sourceName }}</span>
+                    <span class="font-mono ml-1" [class]="toneTextClass(eff.tone)">
+                      {{ eff.formula }}
+                    </span>
+                  </div>
+                }
+                @if (skillEffectBucket().flatBonus !== 0) {
+                  <div class="flex items-center justify-between font-medium mt-1">
+                    <span>Effects flat</span>
+                    <span
+                      class="font-mono"
+                      [class]="toneTextClass(getAbilityTone(skillEffectBucket().flatBonus))"
+                    >
+                      {{ formatFlatBonus(skillEffectBucket().flatBonus) }}
+                    </span>
+                  </div>
+                }
+                <div class="mt-2 pt-2 border-t flex items-center justify-between font-semibold">
+                  <span>Roll</span>
+                  <span class="font-mono">{{ skill.rollWithEffects }}</span>
+                </div>
+                @if (skill.definition.isCustom) {
+                  <div class="mt-1.5 text-[11px] opacity-60">Click to edit or delete</div>
+                }
+              </div>
+            </div>
+          }
         </div>
       </aside>
     </div>

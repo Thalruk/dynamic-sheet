@@ -21,6 +21,8 @@ export class EffectsTab {
   protected readonly dropdownOpen = signal(false);
   protected readonly modalState = signal<EffectModalState>(null);
 
+  protected readonly customCatalogEffects = this.effectsCatalogService.customEffects;
+
   protected readonly filteredCatalog = computed<EffectDefinition[]>(() => {
     const q = this.searchQuery().trim().toLowerCase();
     const items = this.effectsCatalogService.catalogEffects();
@@ -45,7 +47,7 @@ export class EffectsTab {
   }
 
   protected onSearchBlur(): void {
-    setTimeout(() => this.dropdownOpen.set(false), 120);
+    setTimeout(() => this.dropdownOpen.set(false), 140);
   }
 
   protected onSelectCatalogEffect(effectDef: EffectDefinition): void {
@@ -68,11 +70,16 @@ export class EffectsTab {
     this.characterService.removeActiveEffect(char.id, instanceId);
   }
 
+  protected deleteCatalogEffect(effectId: string): void {
+    this.characterService.deleteCatalogEffect(effectId);
+  }
+
   protected openCreateModal(): void {
     this.modalState.set({ mode: 'create' });
   }
 
   protected openEditModal(effectDef: EffectDefinition): void {
+    this.dropdownOpen.set(false);
     this.modalState.set({ mode: 'edit', effect: effectDef });
   }
 

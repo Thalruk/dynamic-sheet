@@ -4,6 +4,7 @@ import { BUILTIN_SKILLS } from '../../../../core/data/builtin-skills';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
 import { AbilityKey, AbilityModifiersMap } from '../../../../core/models/ability.model';
 import { ABILITY_FIELDS } from '../../../../core/models/character.model';
+import { ActiveEffectInstance } from '../../../../core/models/effect.model';
 import { ArmorDefinition, WeaponDefinition } from '../../../../core/models/item.model';
 import { EvaluatedSkill, SkillDefinition } from '../../../../core/models/skill.model';
 import { CharacterService, WeaponSetNumber } from '../../../../core/services/character.service';
@@ -18,6 +19,14 @@ import {
   formatSigned,
   getAbilityModifier,
 } from '../../../../core/utils/character-roll.utils';
+import {
+  AggregatedEffects,
+  aggregateActiveEffects,
+  buildCombinedRollExpression,
+  EffectFormulaEntry,
+  formatSignedFlat,
+  parseFormulaToken,
+} from '../../../../core/utils/effect-combat.utils';
 import {
   EvaluatedWeaponAttack,
   evaluateAllWeaponSets,
@@ -35,12 +44,34 @@ interface AbilityRow {
   modifier: number;
   modifierTone: DeltaTone;
   savingThrow: CalculatedRoll;
+  savingThrowTotal: number;
+  savingThrowFormatted: string;
+  savingThrowRollWithEffects: string;
   savingThrowTone: DeltaTone;
 }
 
 interface WeaponSetPreview {
   setNumber: WeaponSetNumber;
   attacks: EvaluatedWeaponAttack[];
+}
+
+interface EvaluatedSkillView extends EvaluatedSkill {
+  readonly totalBonus: number;
+  readonly formattedTotalBonus: string;
+  readonly rollWithEffects: string;
+}
+
+interface ArmorClassBreakdown {
+  readonly baseArmorLabel: string;
+  readonly baseArmorValue: number;
+  readonly dexMod: number;
+  readonly effects: readonly { label: string; value: number }[];
+  readonly total: number;
+}
+
+interface EffectSummarySegment {
+  readonly text: string;
+  readonly tone: DeltaTone;
 }
 
 const NOTES_SAVE_DEBOUNCE_MS = 500;
@@ -107,21 +138,51 @@ export class GeneralTab implements OnDestroy {
     return armorId ? (this.armorById.get(armorId) ?? null) : null;
   });
 
-  protected readonly computedArmorClass = computed<number>(() => {
+  protected readonly activeEffects = computed<readonly ActiveEffectInstance[]>(
+    () => this.character()?.activeEffects ?? [],
+  );
+
+  protected readonly aggregatedEffects = computed<AggregatedEffects>(() =>
+    aggregateActiveEffects(this.activeEffects()),
+  );
+
+  protected readonly armorClassBreakdown = computed<ArmorClassBreakdown>(() => {
     const current = this.character();
+    const armor = this.equippedArmor();
+    const effects = this.aggregatedEffects();
+
     if (!current) {
-      return 10;
+      return {
+        baseArmorLabel: 'Unarmored',
+        baseArmorValue: 10,
+        dexMod: 0,
+        effects: [],
+        total: 10,
+      };
     }
 
     const modifiers = computeAbilityModifiers(current.stats);
-    return computeArmorClass(this.equippedArmor(), modifiers[AbilityKey.Dexterity] ?? 0);
+    const dexMod = modifiers[AbilityKey.Dexterity] ?? 0;
+    const armorAc = computeArmorClass(armor, dexMod);
+
+    return {
+      baseArmorLabel: armor ? armor.name : 'Unarmored',
+      baseArmorValue: armorAc,
+      dexMod,
+      effects: effects.acBreakdown,
+      total: armorAc + effects.acBonus,
+    };
   });
+
+  protected readonly computedArmorClass = computed<number>(() => this.armorClassBreakdown().total);
 
   protected readonly abilities = computed<AbilityRow[]>(() => {
     const current = this.character();
     if (!current) {
       return [];
     }
+
+    const saveBucket = this.aggregatedEffects().save;
 
     return ABILITY_FIELDS.map(({ key, label, shortLabel }) => {
       const baseScore = current.stats[key];
@@ -132,7 +193,9 @@ export class GeneralTab implements OnDestroy {
       const modifierTone = getDeltaTone(modifier - baseModifier);
 
       const savingThrow = buildSavingThrowRoll(label, modifier, []);
-      const savingThrowTone = getDeltaTone(savingThrow.bonusDelta);
+      const savingThrowTotal = savingThrow.total + saveBucket.flatBonus;
+      const savingThrowRollWithEffects = buildCombinedRollExpression(savingThrow.total, saveBucket);
+      const savingThrowTone = getDeltaTone(savingThrowTotal - baseModifier);
 
       return {
         key,
@@ -142,18 +205,22 @@ export class GeneralTab implements OnDestroy {
         modifier,
         modifierTone,
         savingThrow,
+        savingThrowTotal,
+        savingThrowFormatted: formatSigned(savingThrowTotal),
+        savingThrowRollWithEffects,
         savingThrowTone,
       };
     });
   });
 
-  protected readonly skills = computed<EvaluatedSkill[]>(() => {
+  protected readonly skills = computed<EvaluatedSkillView[]>(() => {
     const current = this.character();
     if (!current) {
       return [];
     }
 
     const modifiers: AbilityModifiersMap = computeAbilityModifiers(current.stats);
+    const skillBucket = this.aggregatedEffects().skill;
     const shortLabelByKey = new Map<AbilityKey, string>(
       ABILITY_FIELDS.map((field) => [field.key, field.shortLabel]),
     );
@@ -179,6 +246,8 @@ export class GeneralTab implements OnDestroy {
       const ability = definition.ability;
       const abilityModifier = modifiers[ability] ?? 0;
       const bonus = abilityModifier;
+      const totalBonus = bonus + skillBucket.flatBonus;
+      const rollExpression = formatD20Roll(bonus);
 
       return {
         definition,
@@ -187,7 +256,10 @@ export class GeneralTab implements OnDestroy {
         abilityModifier,
         bonus,
         formattedBonus: formatSigned(bonus),
-        rollExpression: formatD20Roll(bonus),
+        rollExpression,
+        totalBonus,
+        formattedTotalBonus: formatSigned(totalBonus),
+        rollWithEffects: buildCombinedRollExpression(bonus, skillBucket),
       };
     });
   });
@@ -211,6 +283,76 @@ export class GeneralTab implements OnDestroy {
 
   protected readonly hasAnyWeapon = computed<boolean>(() => this.activeWeaponSets().length > 0);
 
+  protected readonly attackEffectBucket = computed(() => this.aggregatedEffects().attack);
+  protected readonly saveEffectBucket = computed(() => this.aggregatedEffects().save);
+  protected readonly skillEffectBucket = computed(() => this.aggregatedEffects().skill);
+
+  protected readonly attackEffectEntries = computed<readonly EffectFormulaEntry[]>(
+    () => this.attackEffectBucket().entries,
+  );
+
+  protected readonly saveEffectEntries = computed<readonly EffectFormulaEntry[]>(
+    () => this.saveEffectBucket().entries,
+  );
+
+  protected readonly skillEffectEntries = computed<readonly EffectFormulaEntry[]>(
+    () => this.skillEffectBucket().entries,
+  );
+
+  protected formatAttackRoll(baseRollExpression: string): string {
+    const bucket = this.attackEffectBucket();
+    if (bucket.flatBonus === 0 && bucket.diceFormulas.length === 0) {
+      return baseRollExpression;
+    }
+
+    const match = /^1d20(?:\s*([+-])\s*(\d+))?$/i.exec(baseRollExpression.trim());
+    const baseFlat = match ? (match[1] === '-' ? -1 : 1) * Number(match[2] ?? 0) : 0;
+
+    if (!match) {
+      const extra = bucket.entries.map((e) => e.formula).join(' ');
+      return extra ? `${baseRollExpression} ${extra}` : baseRollExpression;
+    }
+
+    return buildCombinedRollExpression(baseFlat, bucket);
+  }
+
+  protected formatFlatBonus(value: number): string {
+    return formatSignedFlat(value);
+  }
+
+  protected formatEffectSegments(instance: ActiveEffectInstance): EffectSummarySegment[] {
+    const segments: EffectSummarySegment[] = [];
+    const m = instance.snapshot.modifiers;
+
+    if (m.acBonus !== undefined && m.acBonus !== 0) {
+      segments.push({
+        text: `AC ${formatSignedFlat(m.acBonus)}`,
+        tone: getDeltaTone(m.acBonus),
+      });
+    }
+
+    const formulaSpecs: readonly { prefix: string; raw?: string }[] = [
+      { prefix: 'ATK', raw: m.attackBonusFormula },
+      { prefix: 'SAVE', raw: m.saveBonusFormula },
+      { prefix: 'SKILL', raw: m.skillBonusFormula },
+    ];
+
+    for (const spec of formulaSpecs) {
+      if (!spec.raw?.trim()) {
+        continue;
+      }
+      const parsed = parseFormulaToken(spec.raw);
+      if (parsed.normalizedToken) {
+        segments.push({
+          text: `${spec.prefix} ${parsed.normalizedToken}`,
+          tone: parsed.tone,
+        });
+      }
+    }
+
+    return segments.length > 0 ? segments : [{ text: 'No modifiers', tone: 'neutral' }];
+  }
+
   protected openCreateSkillModal(): void {
     this.skillModalState.set({ mode: 'create' });
   }
@@ -228,7 +370,6 @@ export class GeneralTab implements OnDestroy {
   }
 
   protected onSkillSaved(skill: SkillDefinition): void {
-    console.log('general tab onSkillSaved:', skill);
     const current = this.character();
     const modal = this.skillModalState();
     if (!current || !modal) {

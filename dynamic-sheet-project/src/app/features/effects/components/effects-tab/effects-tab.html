@@ -4,7 +4,7 @@
       <div>
         <h2 class="text-2xl font-semibold leading-tight">{{ char.name }} — Effects</h2>
         <div class="text-sm opacity-75 mt-0.5">
-          Search to add effects · Custom effects can be edited or overridden
+          Search to add effects · Edit or delete custom effects directly from the list
         </div>
       </div>
     </div>
@@ -23,28 +23,55 @@
 
         @if (dropdownOpen()) {
           <div
-            class="absolute left-0 right-0 top-full mt-1 z-30 max-h-64 overflow-y-auto rounded-lg border shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] divide-y"
+            class="absolute left-0 right-0 top-full mt-1 z-30 max-h-72 overflow-y-auto rounded-lg border shadow-xl bg-[var(--mat-sys-surface)] text-[var(--mat-sys-on-surface)] divide-y"
           >
             @for (item of filteredCatalog(); track item.id) {
-              <button
-                type="button"
-                class="w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5"
-                (mousedown)="onSelectCatalogEffect(item)"
-              >
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="truncate font-medium">{{ item.name }}</span>
+              <div class="px-3.5 py-2 flex items-center justify-between gap-3 hover:bg-white/5">
+                <button
+                  type="button"
+                  class="flex-1 min-w-0 text-left text-sm flex items-center justify-between gap-3 cursor-pointer"
+                  (mousedown)="$event.preventDefault(); onSelectCatalogEffect(item)"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="truncate font-medium">{{ item.name }}</span>
+                    @if (item.isCustom) {
+                      <span
+                        class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-400/40 bg-amber-400/10 text-amber-300 shrink-0"
+                      >
+                        CUSTOM
+                      </span>
+                    }
+                  </div>
+                  <span class="text-xs font-mono opacity-75 shrink-0">
+                    {{ formatModifiers(item) }}
+                  </span>
+                </button>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    class="text-xs px-2 py-0.5 rounded border cursor-pointer hover:bg-white/10"
+                    (mousedown)="
+                      $event.preventDefault(); $event.stopPropagation(); openEditModal(item)
+                    "
+                  >
+                    {{ item.isCustom ? 'Edit' : 'Override' }}
+                  </button>
                   @if (item.isCustom) {
-                    <span
-                      class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-400/40 bg-amber-400/10 text-amber-300 shrink-0"
+                    <button
+                      type="button"
+                      class="text-xs px-2 py-0.5 rounded border border-rose-500/40 text-rose-400 cursor-pointer hover:bg-rose-500/10"
+                      (mousedown)="
+                        $event.preventDefault();
+                        $event.stopPropagation();
+                        deleteCatalogEffect(item.id)
+                      "
                     >
-                      CUSTOM
-                    </span>
+                      Delete
+                    </button>
                   }
                 </div>
-                <span class="text-xs font-mono opacity-75 shrink-0">
-                  {{ formatModifiers(item) }}
-                </span>
-              </button>
+              </div>
             } @empty {
               <div class="px-3.5 py-2.5 text-xs opacity-65">No matching effects.</div>
             }
@@ -111,6 +138,59 @@
         </div>
       }
     </section>
+
+    @if (customCatalogEffects().length > 0) {
+      <section class="rounded-lg border p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider opacity-80">
+            Custom Effects (Catalog)
+          </h3>
+          <span class="text-xs opacity-60">{{ customCatalogEffects().length }}</span>
+        </div>
+
+        <div class="flex flex-col divide-y">
+          @for (item of customCatalogEffects(); track item.id) {
+            <div class="py-2 px-2 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-medium text-sm truncate">{{ item.name }}</span>
+                <span
+                  class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border border-amber-400/40 bg-amber-400/10 text-amber-300 shrink-0"
+                >
+                  {{ item.overridesId ? 'OVERRIDE' : 'CUSTOM' }}
+                </span>
+                <span class="text-xs font-mono opacity-75">
+                  {{ formatModifiers(item) }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  class="text-xs px-2.5 py-1 rounded border cursor-pointer hover:bg-white/5"
+                  (click)="onSelectCatalogEffect(item)"
+                >
+                  Activate
+                </button>
+                <button
+                  type="button"
+                  class="text-xs px-2.5 py-1 rounded border cursor-pointer hover:bg-white/5"
+                  (click)="openEditModal(item)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="text-xs px-2.5 py-1 rounded border border-rose-500/40 text-rose-400 cursor-pointer hover:bg-rose-500/10"
+                  (click)="deleteCatalogEffect(item.id)"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
   </div>
 }
 
