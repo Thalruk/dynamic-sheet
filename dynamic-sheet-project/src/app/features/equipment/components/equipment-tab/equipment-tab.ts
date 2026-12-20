@@ -1,3 +1,4 @@
+// equipment-tab.ts
 import { Component, computed, inject } from '@angular/core';
 import { BUILTIN_ARMORS } from '../../../../core/data/builtin-armors';
 import { BUILTIN_WEAPONS } from '../../../../core/data/builtin-weapons';
@@ -15,6 +16,7 @@ import {
 } from '../../../../core/services/character.service';
 import { computeArmorClass } from '../../../../core/utils/armor-combat.utils';
 import { computeAbilityModifiers } from '../../../../core/utils/character-roll.utils';
+import { aggregateActiveEffects } from '../../../../core/utils/effect-combat.utils';
 import {
   EvaluatedWeaponAttack,
   evaluateWeaponSet,
@@ -77,12 +79,15 @@ export class EquipmentTab {
   });
 
   protected readonly computedArmorClass = computed<number | null>(() => {
+    const currentChar = this.character();
     const modifiers = this.abilityModifiers();
-    if (!modifiers) {
+    if (!currentChar || !modifiers) {
       return null;
     }
 
-    return computeArmorClass(this.equippedArmor(), modifiers[AbilityKey.Dexterity] ?? 0);
+    const baseAc = computeArmorClass(this.equippedArmor(), modifiers[AbilityKey.Dexterity] ?? 0);
+    const effects = aggregateActiveEffects(currentChar.activeEffects);
+    return baseAc + effects.acBonus;
   });
 
   protected readonly strengthRequirementWarning = computed<boolean>(() => {
@@ -150,15 +155,15 @@ export class EquipmentTab {
     const leftIsTwoHanded = isTwoHandedWeapon(leftWeapon);
     const rightIsTwoHanded = isTwoHandedWeapon(rightWeapon);
 
-    const leftHand: ResolvedHandSlot = {
-      weapon: leftIsTwoHanded ? leftWeapon : rightIsTwoHanded ? rightWeapon : leftWeapon,
-      lockedByTwoHanded: rightIsTwoHanded && !leftIsTwoHanded,
-    };
+    const twoHandedWeapon = leftIsTwoHanded ? leftWeapon : rightIsTwoHanded ? rightWeapon : null;
 
-    const rightHand: ResolvedHandSlot = {
-      weapon: rightIsTwoHanded ? rightWeapon : leftIsTwoHanded ? leftWeapon : rightWeapon,
-      lockedByTwoHanded: leftIsTwoHanded && !rightIsTwoHanded,
-    };
+    const leftHand: ResolvedHandSlot = twoHandedWeapon
+      ? { weapon: twoHandedWeapon, lockedByTwoHanded: !leftIsTwoHanded }
+      : { weapon: leftWeapon, lockedByTwoHanded: false };
+
+    const rightHand: ResolvedHandSlot = twoHandedWeapon
+      ? { weapon: twoHandedWeapon, lockedByTwoHanded: !rightIsTwoHanded }
+      : { weapon: rightWeapon, lockedByTwoHanded: false };
 
     const evaluatedSet = evaluateWeaponSet(setNumber, slots, modifiers, byId);
     const weaponSummaries = evaluatedSet.attacks.filter(

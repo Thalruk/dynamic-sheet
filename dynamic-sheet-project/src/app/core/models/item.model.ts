@@ -65,7 +65,7 @@ export interface ArmorDefinition {
   readonly id: string;
   readonly name: string;
   readonly category: ItemCategory.Armor;
-  readonly source: ItemSource.Builtin;
+  readonly source: ItemSource;
   readonly armorClassBase: number;
   readonly armorClassType: ArmorCategory;
   readonly dexCap: number | null; // null = no limit, 2 = max +2, 0 = no DEX

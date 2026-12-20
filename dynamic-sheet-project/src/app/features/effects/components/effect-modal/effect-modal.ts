@@ -99,14 +99,14 @@ export class EffectModal implements OnInit, OnDestroy {
     };
 
     const existing = this.effect();
-    const isOverrideOfBuiltin = existing && !existing.isCustom;
+    const isOverrideOfBuiltin = Boolean(existing && !existing.isCustom);
 
     this.saved.emit({
-      id: isOverrideOfBuiltin ? `custom-${existing.id}` : (existing?.id ?? crypto.randomUUID()),
+      id: isOverrideOfBuiltin ? crypto.randomUUID() : (existing?.id ?? crypto.randomUUID()),
       name: cleanName,
       source: 'custom',
       isCustom: true,
-      overridesId: isOverrideOfBuiltin ? existing.id : existing?.overridesId,
+      overridesId: isOverrideOfBuiltin ? existing!.id : existing?.overridesId,
       modifiers,
     });
   }
