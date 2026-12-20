@@ -1,4 +1,5 @@
 import { effect, inject, Service, signal } from '@angular/core';
+import { BUILTIN_EFFECTS } from '../data/builtin-effects';
 import { AbilityKey } from '../models/ability.model';
 import {
   ABILITY_FIELDS,
@@ -10,12 +11,16 @@ import {
   HitPoints,
   WeaponSetSlots,
 } from '../models/character.model';
+import { ActiveEffectInstance, EffectDefinition, EffectModifiers } from '../models/effect.model';
 import { SkillDefinition } from '../models/skill.model';
 import { CharacterService } from './character.service';
 
 const CHARACTERS_STORAGE_KEY = 'dynamic_sheet.characters.v1';
 
 const VALID_ABILITY_KEYS = new Set<string>(Object.values(AbilityKey));
+const BUILTIN_EFFECT_BY_ID = new Map<string, EffectDefinition>(
+  BUILTIN_EFFECTS.map((item) => [item.id, item]),
+);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -38,6 +43,15 @@ function normalizeNullableString(value: unknown): string | null {
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function normalizeOptionalFormula(value: unknown): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function normalizeHitPoints(raw: unknown, fallbackMaxHp = 10): HitPoints {
@@ -127,6 +141,133 @@ function normalizeCustomSkills(raw: unknown): SkillDefinition[] {
   return result;
 }
 
+function normalizeEffectModifiers(raw: unknown): EffectModifiers {
+  const record = isRecord(raw) ? raw : {};
+  const rawAc = record['acBonus'];
+  const acBonus =
+    typeof rawAc === 'number' || (typeof rawAc === 'string' && rawAc.trim() !== '')
+      ? normalizeFiniteInt(rawAc, 0)
+      : undefined;
+
+  const attackBonusFormula = normalizeOptionalFormula(record['attackBonusFormula']);
+  const saveBonusFormula = normalizeOptionalFormula(record['saveBonusFormula']);
+  const skillBonusFormula = normalizeOptionalFormula(record['skillBonusFormula']);
+
+  return {
+    ...(acBonus !== undefined && acBonus !== 0 ? { acBonus } : {}),
+    ...(attackBonusFormula ? { attackBonusFormula } : {}),
+    ...(saveBonusFormula ? { saveBonusFormula } : {}),
+    ...(skillBonusFormula ? { skillBonusFormula } : {}),
+  };
+}
+
+function normalizeCustomEffects(raw: unknown): EffectDefinition[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const result: EffectDefinition[] = [];
+  const seenIds = new Set<string>();
+
+  for (const item of raw) {
+    if (!isRecord(item)) {
+      continue;
+    }
+
+    const rawName = typeof item['name'] === 'string' ? item['name'].trim() : '';
+    if (!rawName) {
+      continue;
+    }
+
+    const rawId = typeof item['id'] === 'string' ? item['id'].trim() : '';
+    const id = rawId && !seenIds.has(rawId) ? rawId : crypto.randomUUID();
+    seenIds.add(id);
+
+    const overridesId = normalizeNullableString(item['overridesId']) ?? undefined;
+
+    result.push({
+      id,
+      name: rawName,
+      source: 'custom',
+      isCustom: true,
+      ...(overridesId ? { overridesId } : {}),
+      modifiers: normalizeEffectModifiers(item['modifiers']),
+    });
+  }
+
+  return result;
+}
+
+function normalizeActiveEffects(
+  raw: unknown,
+  customEffects: readonly EffectDefinition[],
+): ActiveEffectInstance[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const customById = new Map(customEffects.map((item) => [item.id, item]));
+  const result: ActiveEffectInstance[] = [];
+  const seenInstanceIds = new Set<string>();
+
+  for (const item of raw) {
+    if (!isRecord(item)) {
+      continue;
+    }
+
+    const rawInstanceId = typeof item['instanceId'] === 'string' ? item['instanceId'].trim() : '';
+    const instanceId =
+      rawInstanceId && !seenInstanceIds.has(rawInstanceId) ? rawInstanceId : crypto.randomUUID();
+    seenInstanceIds.add(instanceId);
+
+    const rawEffectId = typeof item['effectId'] === 'string' ? item['effectId'].trim() : '';
+    const rawSnapshot = isRecord(item['snapshot']) ? item['snapshot'] : null;
+
+    const catalogMatch =
+      (rawEffectId
+        ? (customById.get(rawEffectId) ?? BUILTIN_EFFECT_BY_ID.get(rawEffectId))
+        : null) ?? null;
+
+    if (catalogMatch) {
+      result.push({
+        instanceId,
+        effectId: catalogMatch.id,
+        snapshot: catalogMatch,
+      });
+      continue;
+    }
+
+    if (rawSnapshot) {
+      const snapName = typeof rawSnapshot['name'] === 'string' ? rawSnapshot['name'].trim() : '';
+      if (!snapName) {
+        continue;
+      }
+
+      const isCustom = Boolean(rawSnapshot['isCustom']);
+      const effectId =
+        rawEffectId ||
+        (typeof rawSnapshot['id'] === 'string' ? rawSnapshot['id'].trim() : '') ||
+        crypto.randomUUID();
+      const overridesId = normalizeNullableString(rawSnapshot['overridesId']) ?? undefined;
+
+      result.push({
+        instanceId,
+        effectId,
+        snapshot: {
+          id: effectId,
+          name: snapName,
+          source: isCustom ? 'custom' : 'builtin',
+          isCustom,
+          ...(overridesId ? { overridesId } : {}),
+          modifiers: normalizeEffectModifiers(rawSnapshot['modifiers']),
+        },
+      });
+    }
+  }
+
+  return result;
+}
+
 export function normalizeCharacter(raw: unknown): Character | null {
   if (!isRecord(raw)) {
     return null;
@@ -147,6 +288,8 @@ export function normalizeCharacter(raw: unknown): Character | null {
   const notes = typeof raw['notes'] === 'string' ? raw['notes'] : '';
   const customSkills = normalizeCustomSkills(raw['customSkills']);
   const armorId = normalizeNullableString(raw['armorId']);
+  const customEffects = normalizeCustomEffects(raw['customEffects']);
+  const activeEffects = normalizeActiveEffects(raw['activeEffects'], customEffects);
 
   return {
     id,
@@ -160,6 +303,8 @@ export function normalizeCharacter(raw: unknown): Character | null {
     armorId,
     notes,
     customSkills,
+    customEffects,
+    activeEffects,
   };
 }
 

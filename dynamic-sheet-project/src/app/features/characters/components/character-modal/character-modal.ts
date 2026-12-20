@@ -24,7 +24,6 @@ interface CharacterFormState {
   level: number;
   hitDice: number;
   maxHp: number;
-  armorClass: number;
   stats: CharacterStats;
 }
 
@@ -35,7 +34,6 @@ function createInitialFormState(character: Character | null | undefined): Charac
       level: 1,
       hitDice: 6,
       maxHp: 10,
-      armorClass: 10,
       stats: createDefaultStats(10),
     };
   }
@@ -45,7 +43,6 @@ function createInitialFormState(character: Character | null | undefined): Charac
     level: character.level,
     hitDice: character.hitDice,
     maxHp: character.hitPoints.maximum,
-    armorClass: character.armorClass,
     stats: { ...character.stats },
   };
 }
@@ -96,10 +93,7 @@ export class CharacterModal implements OnInit, OnDestroy {
     }));
   }
 
-  protected updateNumberField(
-    field: 'level' | 'hitDice' | 'maxHp' | 'armorClass',
-    rawValue: string,
-  ): void {
+  protected updateNumberField(field: 'level' | 'hitDice' | 'maxHp', rawValue: string): void {
     this.updateField(field, Number(rawValue));
   }
 
@@ -130,7 +124,6 @@ export class CharacterModal implements OnInit, OnDestroy {
     const level = Math.max(1, Math.trunc(currentForm.level) || 1);
     const hitDice = Math.max(4, Math.trunc(currentForm.hitDice) || 6);
     const maxHp = Math.max(1, Math.trunc(currentForm.maxHp) || 1);
-    const armorClass = Math.max(1, Math.trunc(currentForm.armorClass) || 10);
 
     const savedCharacter: Character = {
       id: existing?.id ?? crypto.randomUUID(),
@@ -148,12 +141,14 @@ export class CharacterModal implements OnInit, OnDestroy {
             current: maxHp,
             temporary: 0,
           },
-      armorClass,
+      armorClass: existing?.armorClass ?? 10,
       stats: { ...currentForm.stats },
       weaponSets: existing?.weaponSets,
       armorId: existing?.armorId ?? null,
       notes: existing?.notes,
       customSkills: existing?.customSkills,
+      customEffects: existing?.customEffects,
+      activeEffects: existing?.activeEffects,
     };
 
     this.saved.emit(savedCharacter);

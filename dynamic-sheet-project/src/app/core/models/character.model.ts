@@ -1,4 +1,5 @@
 import { AbilityKey } from './ability.model';
+import { ActiveEffectInstance, EffectDefinition } from './effect.model';
 import { SkillDefinition } from './skill.model';
 
 export type CharacterStats = Record<AbilityKey, number>;
@@ -37,6 +38,8 @@ export interface Character {
   armorId: string | null;
   notes?: string;
   customSkills?: SkillDefinition[];
+  customEffects?: EffectDefinition[];
+  activeEffects?: ActiveEffectInstance[];
 }
 
 export const ABILITY_FIELDS: readonly AbilityFieldDefinition[] = [
