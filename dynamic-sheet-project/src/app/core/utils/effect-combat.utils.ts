@@ -21,6 +21,7 @@ export interface AggregatedEffects {
 }
 
 const FLAT_NUMBER_REGEX = /^[+-]?\d+$/;
+const DICE_FORMULA_REGEX = /^[+-]?\d+d\d+(?:[+-]\d+)?$/i;
 
 export function parseFormulaToken(formula: string): {
   flatValue: number | null;
@@ -37,6 +38,10 @@ export function parseFormulaToken(formula: string): {
     const tone = parsed > 0 ? 'positive' : parsed < 0 ? 'negative' : 'neutral';
     const normalizedToken = parsed >= 0 ? `+${parsed}` : `${parsed}`;
     return { flatValue: parsed, normalizedToken, tone };
+  }
+
+  if (!DICE_FORMULA_REGEX.test(trimmed)) {
+    return { flatValue: null, normalizedToken: '', tone: 'neutral' };
   }
 
   const startsWithSign = trimmed.startsWith('+') || trimmed.startsWith('-');

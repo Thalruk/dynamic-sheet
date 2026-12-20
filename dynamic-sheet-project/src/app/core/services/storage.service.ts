@@ -137,7 +137,7 @@ function normalizeCustomSkills(raw: unknown): SkillDefinition[] {
   return result;
 }
 
-function normalizeEffectModifiers(raw: unknown): EffectModifiers {
+export function normalizeEffectModifiers(raw: unknown): EffectModifiers {
   const record = isRecord(raw) ? raw : {};
   const rawAc = record['acBonus'];
   const acBonus =
@@ -286,16 +286,16 @@ export function normalizeCharacters(
 export class StorageService {
   private readonly characterService = inject(CharacterService);
   private readonly effectsCatalogService = inject(EffectsCatalogService);
-  private readonly isClearing = signal(false);
+  private readonly syncEnabled = signal(true);
 
   constructor() {
     this.load();
 
     effect(() => {
-      const characters = this.characterService.charactersList();
-      if (this.isClearing()) {
+      if (!this.syncEnabled()) {
         return;
       }
+      const characters = this.characterService.charactersList();
       this.save(characters);
     });
   }
@@ -326,7 +326,7 @@ export class StorageService {
   }
 
   public clearAllData(): void {
-    this.isClearing.set(true);
+    this.syncEnabled.set(false);
     try {
       this.characterService.setCharacters([]);
       this.characterService.selectCharacter(null);
@@ -335,7 +335,7 @@ export class StorageService {
     } catch (error) {
       console.error('Failed to clear storage data:', error);
     } finally {
-      this.isClearing.set(false);
+      this.syncEnabled.set(true);
     }
   }
 }

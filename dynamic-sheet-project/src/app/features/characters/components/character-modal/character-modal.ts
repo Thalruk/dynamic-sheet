@@ -1,7 +1,6 @@
 import {
   Component,
   computed,
-  effect,
   HostListener,
   inject,
   input,
@@ -16,6 +15,7 @@ import {
   Character,
   CharacterStats,
   createDefaultStats,
+  createEmptyWeaponSets,
 } from '../../../../core/models/character.model';
 import { ModalStateService } from '../../../../core/services/modal-state.service';
 
@@ -63,14 +63,9 @@ export class CharacterModal implements OnInit, OnDestroy {
 
   private readonly modalStateService = inject(ModalStateService);
 
-  constructor() {
-    effect(() => {
-      this.form.set(createInitialFormState(this.character()));
-    });
-  }
-
   public ngOnInit(): void {
     this.modalStateService.registerModalOpen();
+    this.form.set(createInitialFormState(this.character()));
   }
 
   public ngOnDestroy(): void {
@@ -94,12 +89,13 @@ export class CharacterModal implements OnInit, OnDestroy {
   }
 
   protected updateNumberField(field: 'level' | 'hitDice' | 'maxHp', rawValue: string): void {
-    this.updateField(field, Number(rawValue));
+    const parsed = Number(rawValue);
+    this.updateField(field, Number.isFinite(parsed) ? parsed : 1);
   }
 
   protected updateStat(key: AbilityKey, rawValue: string): void {
     const parsed = Number(rawValue);
-    const nextValue = Number.isFinite(parsed) ? parsed : 10;
+    const nextValue = Number.isFinite(parsed) ? Math.trunc(parsed) : 10;
 
     this.form.update((current) => ({
       ...current,
@@ -143,11 +139,11 @@ export class CharacterModal implements OnInit, OnDestroy {
           },
       armorClass: existing?.armorClass ?? 10,
       stats: { ...currentForm.stats },
-      weaponSets: existing?.weaponSets,
+      weaponSets: existing?.weaponSets ?? createEmptyWeaponSets(),
       armorId: existing?.armorId ?? null,
-      notes: existing?.notes,
-      customSkills: existing?.customSkills,
-      activeEffects: existing?.activeEffects,
+      notes: existing?.notes ?? '',
+      customSkills: existing?.customSkills ?? [],
+      activeEffects: existing?.activeEffects ?? [],
     };
 
     this.saved.emit(savedCharacter);

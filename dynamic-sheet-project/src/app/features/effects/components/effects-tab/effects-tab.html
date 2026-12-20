@@ -10,14 +10,13 @@
     </div>
 
     <div class="flex items-center gap-2">
-      <div class="relative flex-1">
+      <div class="relative flex-1" (focusout)="onSearchContainerFocusOut($event)">
         <input
           type="text"
           class="w-full px-3.5 py-2 rounded border bg-[var(--mat-sys-surface)] text-sm"
           placeholder="Search effects (e.g. Bless, Shield of Faith)..."
           [value]="searchQuery()"
           (focus)="onSearchFocus()"
-          (blur)="onSearchBlur()"
           (input)="searchQuery.set($any($event.target).value); dropdownOpen.set(true)"
         />
 

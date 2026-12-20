@@ -46,8 +46,14 @@ export class EffectsTab {
     this.dropdownOpen.set(true);
   }
 
-  protected onSearchBlur(): void {
-    setTimeout(() => this.dropdownOpen.set(false), 140);
+  protected onSearchContainerFocusOut(event: FocusEvent): void {
+    const container = event.currentTarget as HTMLElement | null;
+    const nextFocused = event.relatedTarget as Node | null;
+    if (container && nextFocused && container.contains(nextFocused)) {
+      return;
+    }
+
+    this.dropdownOpen.set(false);
   }
 
   protected onSelectCatalogEffect(effectDef: EffectDefinition): void {
